@@ -389,6 +389,7 @@ $('palco').addEventListener('pointerup', (e) => { if (toque !== null && aberto &
 addEventListener('resize', () => { if (eu) { desenhar(); ajustarCena(); } });
 async function iniciar(s) {
   aplicar(s); pagina = 0; abrirLivro(false); await carregar();
+  if (sessionStorage.getItem('voltou')) { sessionStorage.removeItem('voltou'); cartao(null); return abrirLivro(true); }
   let visto = false; try { visto = !!localStorage.getItem('ola-' + s.usuario); } catch {}
   cartao(visto ? null : 'ola');
   if (document.body.dataset.modo === 'entrar') history.replaceState(null, '', './');
@@ -403,10 +404,15 @@ if ($('fLogin')) $('fLogin').onsubmit = async (e) => {
   try { const s = await api('entrar', Object.fromEntries(new FormData(e.target))); e.target.reset(); await iniciar(s); }
   catch (err) { $('erroLogin').textContent = err.message; }
 };
+if ($('voltar')) $('voltar').onclick = () => { try { sessionStorage.setItem('voltou', '1'); } catch {} };   // volta já com o caderno aberto
 $('sair').onclick = tentar(async () => { await api('sair', {}); location.href = './'; });
 tentar(async () => {
   const modo = document.body.dataset.modo;
-  if (modo === 'visita') return visitar();
+  if (modo === 'visita') {
+    await visitar();
+    if ($('voltar') && (await api('sessao')).usuario) $('voltar').hidden = false;   // só o dono, na prévia
+    return;
+  }
   const s = await api('sessao'); csrf = s.csrf;
   if (s.usuario) await iniciar(s); else if (modo === 'entrar') mostrarLogin(); else await visitar();
 })();

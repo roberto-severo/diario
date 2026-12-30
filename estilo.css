@@ -121,3 +121,4 @@ dialog label,.campo{display:block}
 #aviso{--papel:#f0dfb8;position:fixed;top:16px;left:50%;transform:translateX(-50%) rotate(-1deg);background:var(--papel);color:var(--tinta);padding:8px 18px;box-shadow:0 8px 20px rgba(0,0,0,.45);z-index:9}#aviso:empty{display:none}
 @media(max-width:719px){#mesa{flex-direction:column;justify-content:center}#palco{flex:none;width:100%}#cena{width:440px}#miolo{width:440px}.pagina.esq{display:none}.pagina.dir{left:0}#capa,#bloco,#cena.aberto #capa,#cena.aberto #bloco{left:0}#elastico{left:378px}#fitaMarca{left:250px}#cena.aberto #fitaMarca{left:0;width:10px}#ant{left:0}#aa{right:0;transform:none;top:-6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#voltar{position:fixed;left:16px;top:16px;z-index:8;background:#f0dfb8;color:var(--tinta);text-decoration:none;padding:8px 16px;transform:rotate(-1.2deg);box-shadow:0 8px 20px rgba(0,0,0,.45)}#voltar:hover{background:#f7ebcc}

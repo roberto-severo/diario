@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.2.1 (30/12/2026)
+- "Ver como visita" abre na mesma aba e tem o botão "voltar ao meu caderno", que só o dono vê.
+
 ## 1.2.0 (30/12/2026)
 - Papel antigo: tom mais marrom, manchas do tempo e bordas irregulares.
 - Fotos coladas tortas, com inclinação à escolha de cada uma.

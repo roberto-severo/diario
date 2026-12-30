@@ -61,7 +61,7 @@ A página passa a ter um pontinho verde com "visitas veem". Para esconder, desma
 - Visitas veem o texto, a foto e o dia. Não veem a hora, o seu usuário, a busca nem a lixeira, e não podem mudar nada.
 - O nome, a capa e a letra do caderno aparecem para todos.
 - Página arrancada sai do ar na hora. Se voltar da lixeira, volta **privada**.
-- **Aa → ver como visita** mostra exatamente o que os outros veem.
+- **Aa → ver como visita** mostra exatamente o que os outros veem. Para sair da prévia, clique em **voltar ao meu caderno**, no alto da tela. Só você vê esse botão, e não precisa entrar de novo.
 
 > Antes de liberar um print, veja se ele mostra nome, telefone ou mensagem de outra pessoa. Esconder depois não desfaz uma cópia que alguém já tenha feito.
 
