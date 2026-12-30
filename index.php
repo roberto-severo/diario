@@ -1,0 +1,101 @@
+<?php
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'");
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-cache');
+?><!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>pequenas vitórias</title>
+<link rel="stylesheet" href="estilo.css?v=4">
+</head>
+<body data-capa="preta" data-letra="mansalva">
+<main id="mesa">
+  <div id="palco">
+    <div id="cena">
+      <div id="bloco"></div>
+      <div id="miolo">
+        <div class="folhas"></div>
+        <div class="pagina esq" id="pEsq"></div><div class="pagina dir" id="pDir"></div>
+        <button id="ant" class="canto" aria-label="Página anterior"></button><button id="prox" class="canto" aria-label="Próxima página"></button>
+        <button id="aa" type="button" aria-label="Ajustes, busca e lixeira">Aa</button>
+      </div>
+      <div id="fitaMarca"></div>
+      <button id="capa" type="button" aria-label="Abrir o diário"><span class="frente"><strong id="capaTitulo"></strong></span><span class="verso"></span></button>
+      <div id="elastico"></div>
+    </div>
+  </div>
+
+  <form id="fLogin" class="cartao" hidden>
+    <h1>oi.</h1>
+    <p>Este caderno é seu. Entre para abrir.</p>
+    <label>usuário<input name="usuario" autocomplete="username" required></label>
+    <label>senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <p class="erro" id="erroLogin" role="alert"></p>
+    <button class="forte">entrar</button>
+  </form>
+
+  <div id="ola" class="cartao" hidden>
+    <h1>olá.</h1>
+    <p>Um caderno para os bons momentos: uma mensagem gentil, um trabalho que deu certo, uma corrida terminada. Cole ou arraste um print no caderno e ele fica preso com fita.</p>
+    <button id="olaAbrir" class="forte">abrir o diário</button>
+  </div>
+</main>
+<p id="dica" hidden></p>
+
+<dialog id="editor">
+  <form id="fEditor">
+    <h2 id="edTitulo"></h2>
+    <img id="previa" alt="Imagem da lembrança" hidden>
+    <textarea name="texto" rows="3" maxlength="2000" aria-label="O que foi bom?" placeholder="o que foi bom?"></textarea>
+    <p class="erro" id="erroEd" role="alert"></p>
+    <div class="linha"><input name="data" type="datetime-local" aria-label="Quando" required>
+      <label class="anexo">foto<input id="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <button type="button" id="tirar" hidden>sem foto</button></div>
+    <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
+  </form>
+</dialog>
+
+<dialog id="painel">
+  <form id="fAjustes">
+    <h2>o seu caderno</h2>
+    <label>nome<input name="titulo" maxlength="40"></label>
+    <div class="campo">capa<span class="opcoes">
+      <label class="cor preta"><input type="radio" name="capa" value="preta"><i title="preta"></i></label>
+      <label class="cor vinho"><input type="radio" name="capa" value="vinho"><i title="vinho"></i></label>
+      <label class="cor verde"><input type="radio" name="capa" value="verde"><i title="verde"></i></label>
+      <label class="cor laranja"><input type="radio" name="capa" value="laranja"><i title="caramelo"></i></label>
+      <label class="cor navy"><input type="radio" name="capa" value="navy"><i title="azul"></i></label></span></div>
+    <label>letra<select name="letra"><option value="mansalva">rabisco</option><option value="caveat">cursiva</option><option value="patrick">de forma</option></select></label>
+  </form>
+  <div class="linha">
+    <button id="procurar">procurar</button><button id="verLixo">lixeira</button>
+    <button id="expJson">guardar uma cópia</button><button id="impBtn">trazer uma cópia</button><button id="expCsv">planilha (CSV)</button>
+    <button id="limpar">tirar os exemplos</button><button id="sair">sair</button>
+  </div>
+  <input id="impArq" type="file" accept=".json,application/json" hidden>
+  <button class="fechar" data-fecha>pronto</button>
+</dialog>
+
+<dialog id="lista">
+  <h2>procurar</h2>
+  <input id="busca" type="search" placeholder="uma palavra..." aria-label="Buscar">
+  <div class="linha"><input id="de" type="date" aria-label="De"><input id="ate" type="date" aria-label="Até">
+    <select id="tipo" aria-label="Tipo"><option value="">tudo</option><option value="nota">só texto</option><option value="imagem">com foto</option></select></div>
+  <p id="total"></p><div id="itens"></div>
+  <button class="fechar" data-fecha>fechar</button>
+</dialog>
+
+<dialog id="lixeira">
+  <h2>lixeira</h2><div id="lixo"></div>
+  <div class="linha"><button id="esvaziar" class="rasga">esvaziar</button><button data-fecha>fechar</button></div>
+</dialog>
+
+<dialog id="pergunta"><p id="pTexto"></p><div class="linha"><button id="pSim" class="rasga">sim</button><button id="pNao">não</button></div></dialog>
+<div id="aviso" role="status"></div>
+<script src="app.js?v=4" defer></script>
+</body>
+</html>
