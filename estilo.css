@@ -4,14 +4,14 @@
 @font-face{font-family:'Patrick Hand';font-weight:400;font-display:swap;src:url(fontes/patrick-hand-400.woff2) format('woff2')}
 :root{--mao:'Mansalva',cursive;--tinta:#242b3d;--papel:#fbf5e6}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;min-height:100%;overflow-x:clip}
 body{min-height:100vh;background:#171d2e radial-gradient(120% 90% at 50% 35%,#2b3350 0%,#1b2135 55%,#10141f 100%) fixed;color:#ebe3cd;font:19px/1.4 var(--mao)}
 body[data-capa=navy]{--cor:#16345a}body[data-capa=laranja]{--cor:#a84710}body[data-capa=preta]{--cor:#222124}body[data-capa=verde]{--cor:#22523e}body[data-capa=vinho]{--cor:#662232}
 body[data-letra=caveat]{--mao:'Caveat',cursive;font-size:22px}body[data-letra=patrick]{--mao:'Patrick Hand',cursive}
 #mesa{display:flex;align-items:center;justify-content:center;gap:20px;min-height:calc(100vh - 50px);padding:10px}
 #palco{position:relative;flex:1;min-width:0;align-self:center;touch-action:pan-y}
 .com-cartao #palco{max-width:520px}
-#cena{position:absolute;left:50%;top:0;width:880px;height:690px;transform-origin:top center;perspective:2200px;transition:transform .9s cubic-bezier(.5,.05,.25,1)}
+#cena{transform:translateX(-50%);position:absolute;left:50%;top:0;width:880px;height:690px;transform-origin:top center;perspective:2200px;transition:transform .9s cubic-bezier(.5,.05,.25,1)}
 button,input,select,textarea{font:inherit;color:var(--tinta)}
 button{background:none;border:1.5px solid rgba(36,43,61,.45);border-radius:14px 9px 13px 8px;padding:6px 14px;cursor:pointer}
 button:hover{background:rgba(36,43,61,.08)}button:disabled{opacity:.4;cursor:default}
