@@ -13,7 +13,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>pequenas vitórias</title>
-<link rel="stylesheet" href="estilo.css?v=6">
+<link rel="stylesheet" href="estilo.css?v=7">
 </head>
 <body data-capa="preta" data-letra="mansalva" data-modo="<?= $modo ?>">
 <main id="mesa">
@@ -55,6 +55,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
   <form id="fEditor">
     <h2 id="edTitulo"></h2>
     <img id="previa" alt="Imagem da lembrança" hidden>
+    <div class="linha giro" id="giro" hidden><input name="angulo" type="range" min="-25" max="25" step="1" aria-label="Inclinação da foto"><button type="button" id="jogar">de qualquer jeito</button></div>
     <textarea name="texto" rows="3" maxlength="2000" aria-label="O que foi bom?" placeholder="o que foi bom?"></textarea>
     <p class="erro" id="erroEd" role="alert"></p>
     <div class="linha"><input name="data" type="datetime-local" aria-label="Quando" required>
@@ -107,6 +108,6 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 
 <dialog id="pergunta"><p id="pTexto"></p><div class="linha"><button id="pSim" class="rasga">sim</button><button id="pNao">não</button></div></dialog>
 <div id="aviso" role="status"></div>
-<script src="app.js?v=5" defer></script>
+<script src="app.js?v=6" defer></script>
 </body>
 </html>

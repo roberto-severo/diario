@@ -69,10 +69,14 @@ function ajustarCena() {
   $('cena').style.transform = `translateX(-50%) scale(${k})`;
   palco.style.height = `${690 * k}px`;
 }
+// Foto colada torta: o ângulo escolhido ou, sem escolha, um que depende só do número da página.
+const jeito = (x) => x.angulo ?? Math.round(Math.sin(x.id * 2.4) * 10);
+function entortar(e, a) { e.style.setProperty('--a', `${a}deg`); e.style.setProperty('--s', (1 / (1 + Math.abs(a) / 60)).toFixed(3)); }
 function recorte(x) {
   const b = el('button', `recorte r${x.id % 4}`); b.type = 'button'; b.dataset.id = x.id; if (x.id === recem) b.classList.add('colando');
   if (x.temImagem) {
     const f = el('span', 'foto'), i = el('img'); i.src = urlImg(x); i.alt = ''; i.draggable = false;
+    entortar(f, jeito(x)); f.style.setProperty('--x', `${Math.round(Math.cos(x.id * 78.233) * 16)}px`);
     f.append(i, el('span', 'adesivo'), el('span', 'adesivo b')); b.append(f);
   }
   if (x.texto) b.append(el('span', x.temImagem ? 't legenda' : 't', x.texto));
@@ -257,17 +261,22 @@ function ler(x) {
   $('leitura').showModal();
 }
 // ---------- criar e editar
-function previa(src) { $('previa').hidden = !src; if (src) $('previa').src = src; else $('previa').removeAttribute('src'); }
+function previa(src) { $('previa').hidden = $('giro').hidden = !src; if (src) $('previa').src = src; else $('previa').removeAttribute('src'); }
+const sorteio = () => (Math.random() < .5 ? -1 : 1) * (4 + Math.floor(Math.random() * 12));
+function girar(a) { $('fEditor').elements.angulo.value = a; entortar($('previa'), a); }
+$('fEditor').elements.angulo.oninput = (e) => entortar($('previa'), +e.target.value);
+$('jogar').onclick = () => girar(sorteio());
 function abrir(x) {
   if (!x && !eu.pode.criar) return avisar('Seu usuário não pode criar entradas.');
   editando = x; imagemNova = ''; tirar = false;
   const f = $('fEditor'); f.reset();
   f.elements.data.value = x ? x.data : agora(); f.elements.texto.value = x ? x.texto : '';
   f.elements.publica.checked = !!(x && x.publica);
+  girar(x && x.temImagem ? jeito(x) : sorteio());
   previa(x && x.temImagem ? urlImg(x) : '');
   const pode = x ? eu.pode.editar : true;
   $('edTitulo').textContent = x ? 'uma lembrança' : 'o que foi bom?';
-  for (const c of [f.elements.data, f.elements.texto, f.elements.publica, $('arquivo'), $('salvar')]) c.disabled = !pode;
+  for (const c of [f.elements.data, f.elements.texto, f.elements.publica, f.elements.angulo, $('jogar'), $('arquivo'), $('salvar')]) c.disabled = !pode;
   $('tirar').hidden = !(pode && x && x.temImagem);
   $('excluir').hidden = !(x && eu.pode.excluir);
   $('erroEd').textContent = '';
@@ -307,7 +316,7 @@ $('cancelar').onclick = () => $('editor').close();
 $('fEditor').elements.texto.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !$('salvar').disabled) { e.preventDefault(); $('fEditor').requestSubmit(); } };
 $('fEditor').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova, publica: f.publica.checked };
+  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova, publica: f.publica.checked, angulo: +f.angulo.value };
   $('salvar').disabled = true;
   try {
     const r = editando ? await api('atualizar', { ...c, id: editando.id, tirarImagem: tirar }) : await api('criar', c);
@@ -333,7 +342,7 @@ $('expJson').onclick = tentar(async () => {
   for (const x of vivas()) {
     let imagem = null;
     if (x.temImagem) { const r = await fetch(urlImg(x)); if (!r.ok) throw new Error('Não consegui ler uma imagem. Nada foi exportado.'); imagem = await lerUrl(await r.blob()); }
-    out.entradas.push({ data: x.data, texto: x.texto, imagem });
+    out.entradas.push({ data: x.data, texto: x.texto, imagem, angulo: x.temImagem ? jeito(x) : null });
   }
   baixar(`diario-${agora().slice(0, 10)}.json`, JSON.stringify(out), 'application/json');
 });
@@ -348,7 +357,7 @@ $('impArq').onchange = tentar(async (e) => {
   if (j.app !== 'diario-vitorias' || !Array.isArray(j.entradas)) throw new Error('Este arquivo não é uma exportação do diário.');
   let novas = 0, falhas = 0;
   for (const x of j.entradas) {
-    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '' }); if (!r.repetida) novas++; } catch { falhas++; }
+    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '', angulo: x.angulo ?? null }); if (!r.repetida) novas++; } catch { falhas++; }
   }
   await carregar(); avisar(`${novas} entradas importadas` + (falhas ? `, ${falhas} falharam.` : '.'));
 });

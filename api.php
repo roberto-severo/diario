@@ -34,8 +34,9 @@ $db->exec('CREATE TABLE IF NOT EXISTS entradas(
 $db->exec('CREATE INDEX IF NOT EXISTS ix_entradas ON entradas(usuario, excluido_em, data)');
 $db->exec('CREATE TABLE IF NOT EXISTS usuarios(usuario TEXT PRIMARY KEY, titulo TEXT NOT NULL DEFAULT "pequenas vitórias",
     capa TEXT NOT NULL DEFAULT "preta", letra TEXT NOT NULL DEFAULT "mansalva")');
-if (!in_array('publica', array_column($db->query('PRAGMA table_info(entradas)')->fetchAll(), 'name'), true))
-    $db->exec('ALTER TABLE entradas ADD COLUMN publica INTEGER NOT NULL DEFAULT 0');
+$colunas = array_column($db->query('PRAGMA table_info(entradas)')->fetchAll(), 'name');
+if (!in_array('publica', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN publica INTEGER NOT NULL DEFAULT 0');
+if (!in_array('angulo', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN angulo INTEGER');   // nulo = o caderno escolhe
 
 // Visitas: sem login e sem sessão. Só saem daqui as páginas marcadas pelo dono, fora da lixeira.
 // O dono é o de config.php ('dono') ou, sem isso, o primeiro usuário que entrou.
@@ -54,11 +55,11 @@ if (in_array($_GET['acao'] ?? '', ['visita', 'imagem_visita'], true)) {
     $s = $db->prepare('SELECT titulo,capa,letra FROM usuarios WHERE usuario=?');
     $s->execute([$dono]);
     $ajustes = $s->fetch() ?: ['titulo' => 'pequenas vitórias', 'capa' => 'preta', 'letra' => 'mansalva'];
-    $s = $db->prepare('SELECT id,data,texto,imagem FROM entradas WHERE usuario=? AND publica=1 AND excluido_em IS NULL ORDER BY data, id');
+    $s = $db->prepare('SELECT id,data,texto,imagem,angulo FROM entradas WHERE usuario=? AND publica=1 AND excluido_em IS NULL ORDER BY data, id');
     $s->execute([$dono]);
     sair_json(['ok' => true, 'ajustes' => $ajustes, 'entradas' => array_map(fn($r) => ['id' => (int) $r['id'],
         'data' => substr($r['data'], 0, 10) . 'T12:00', 'texto' => $r['texto'], 'temImagem' => (bool) $r['imagem'],
-        'versao' => substr((string) $r['imagem'], 0, 8)], $s->fetchAll())]);
+        'versao' => substr((string) $r['imagem'], 0, 8), 'angulo' => $r['angulo'] === null ? null : (int) $r['angulo']], $s->fetchAll())]);
 }
 
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
@@ -98,6 +99,7 @@ function texto_valido($v): string {
     $t = trim(is_string($v) ? $v : '');
     return mb_substr($t, 0, 2000);
 }
+function angulo_valido($v): ?int { return is_int($v) || is_float($v) ? (int) max(-25, min(25, round($v))) : null; }
 // A imagem é sempre redesenhada pelo GD: o que não for imagem de verdade é recusado.
 function guardar_imagem(string $dataUrl, string $dados): string {
     if (!preg_match('#^data:image/(png|jpeg|webp|gif);base64,#', $dataUrl, $m)) falha('Use uma imagem PNG, JPG, WEBP ou GIF.');
@@ -128,11 +130,11 @@ function registro(PDO $db, $id): array {
 }
 function publico(array $r): array {
     return ['id' => (int) $r['id'], 'data' => $r['data'], 'texto' => $r['texto'], 'temImagem' => (bool) $r['imagem'],
-        'versao' => substr((string) $r['imagem'], 0, 8), 'exemplo' => (bool) $r['exemplo'], 'publica' => (bool) $r['publica'], 'excluidoEm' => $r['excluido_em']];
+        'versao' => substr((string) $r['imagem'], 0, 8), 'exemplo' => (bool) $r['exemplo'], 'publica' => (bool) $r['publica'], 'angulo' => $r['angulo'] === null ? null : (int) $r['angulo'], 'excluidoEm' => $r['excluido_em']];
 }
-function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null, int $publica = 0): int {
-    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,publica,atualizado_em) VALUES(?,?,?,?,?,?,?,?)')
-       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, $publica, date('c')]);
+function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null, int $publica = 0, ?int $angulo = null): int {
+    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,publica,angulo,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?)')
+       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, $publica, $angulo, date('c')]);
     return (int) $db->lastInsertId();
 }
 function semear(PDO $db, string $dados): void {
@@ -235,7 +237,7 @@ switch ($acao) {
             if ($s->fetch()) sair_json(['ok' => true, 'repetida' => true]);
         }
         $img = $url !== '' ? guardar_imagem($url, $dados) : null;
-        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img, 0, null, $acao === 'criar' && ($corpo['publica'] ?? false) === true ? 1 : 0)]);
+        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img, 0, null, $acao === 'criar' && ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null)]);
     case 'atualizar':
         exigir('registros.editar');
         $r = registro($db, $corpo['id'] ?? 0);
@@ -246,8 +248,8 @@ switch ($acao) {
         if ($texto === '' && $nova === '' && ($tirar || !$r['imagem'])) falha('Escreva algo ou escolha uma imagem.');
         $img = $r['imagem'];
         if ($nova !== '') $img = guardar_imagem($nova, $dados); elseif ($tirar) $img = null;
-        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, publica=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
-           ->execute([$data, $texto, $img, ($corpo['publica'] ?? false) === true ? 1 : 0, date('c'), $r['id'], $eu]);
+        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, publica=?, angulo=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
+           ->execute([$data, $texto, $img, ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null, date('c'), $r['id'], $eu]);
         if ($img !== $r['imagem']) apagar_imagem($r['imagem'], $dados);
         sair_json(['ok' => true]);
     case 'excluir':      // vai para a lixeira

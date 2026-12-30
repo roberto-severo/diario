@@ -33,6 +33,16 @@ O endereço de entrada não é um segredo. O que protege o diário é a sua senh
 
 Limites: 2.000 caracteres por página e uma foto de até 6 MB (PNG, JPG, WEBP ou GIF). Fotos grandes são reduzidas, e a cópia guardada perde a localização e os outros dados da câmera.
 
+## Colar a foto torta
+
+Toda foto nova já entra um pouco torta, como se tivesse sido colada na pressa. Com a foto na tela de edição:
+
+- **arraste a barra** para inclinar para um lado ou para o outro, até 25 graus; no meio, fica reta;
+- **de qualquer jeito** sorteia uma inclinação;
+- clique em **guardar**.
+
+![Fotos tortas no caderno](img/torta.jpg)
+
 ## Mudar ou arrancar
 
 Clique na lembrança. Ali você muda texto, data e foto. **Arrancar a página** manda para a lixeira.

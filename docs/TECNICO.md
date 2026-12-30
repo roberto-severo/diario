@@ -78,13 +78,13 @@ Tudo em `api.php?acao=...`, com resposta em JSON. As ações por POST exigem o c
 | `sessao` | qualquer pessoa: CSRF e, se houver login, ajustes e permissões | GET |
 | `entrar` | qualquer pessoa: `usuario`, `senha` | POST |
 | `listar`, `imagem&id=` | logado | GET |
-| `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica` | POST |
+| `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica`, `angulo` | POST |
 | `excluir`, `restaurar`, `apagar`, `esvaziar`, `limpar_exemplos` | logado | POST |
 | `importar`, `ajustes`, `sair` | logado | POST |
 
 ## Banco
 
-- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `atualizado_em`
+- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `atualizado_em`
 - **usuarios**: `usuario`, `titulo`, `capa`, `letra`
 
 Tabelas e colunas novas são criadas no próprio `api.php`, na primeira visita depois do deploy. Para acrescentar uma coluna, siga o exemplo de `publica`: confira em `PRAGMA table_info` e só então use `ALTER TABLE`.
@@ -107,6 +107,10 @@ Em `app.js`, na seção "virar a página". A dobra é a reta que fica no meio do
 3. `soltarCurva` termina a virada ou devolve a folha. Passando de 35% do caminho, ou com um puxão rápido, ela vira.
 
 As contas usam a distância da lombada, por isso servem para os dois lados. Com "reduzir movimento" ligado no sistema, a página troca sem animação.
+
+## Papel antigo
+
+Linhas, manchas, sombra da lombada e borda irregular estão nas imagens `arte/pagina-esq.webp` e `arte/pagina-dir.webp`, com transparência fora do contorno. Para mudar o papel, troque as duas imagens (880 × 1240, uma espelho da outra). `arte/papel.webp` é o fundo dos cartões e janelas.
 
 ## Testar no computador
 
