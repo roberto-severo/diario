@@ -25,6 +25,42 @@ if (!is_dir("$dados/sessoes")) mkdir("$dados/sessoes", 0700, true);
 
 set_exception_handler(function (Throwable $e) { error_log('diario: ' . $e); falha('Erro interno.', 500); });
 
+$db = new PDO("sqlite:$dados/diario.sqlite", null, null, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+$db->exec('PRAGMA busy_timeout=5000');
+$db->exec('CREATE TABLE IF NOT EXISTS entradas(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, usuario TEXT NOT NULL, data TEXT NOT NULL, texto TEXT NOT NULL DEFAULT "",
+    imagem TEXT, exemplo INTEGER NOT NULL DEFAULT 0, excluido_em TEXT, atualizado_em TEXT NOT NULL)');
+$db->exec('CREATE INDEX IF NOT EXISTS ix_entradas ON entradas(usuario, excluido_em, data)');
+$db->exec('CREATE TABLE IF NOT EXISTS usuarios(usuario TEXT PRIMARY KEY, titulo TEXT NOT NULL DEFAULT "pequenas vitórias",
+    capa TEXT NOT NULL DEFAULT "preta", letra TEXT NOT NULL DEFAULT "mansalva")');
+if (!in_array('publica', array_column($db->query('PRAGMA table_info(entradas)')->fetchAll(), 'name'), true))
+    $db->exec('ALTER TABLE entradas ADD COLUMN publica INTEGER NOT NULL DEFAULT 0');
+
+// Visitas: sem login e sem sessão. Só saem daqui as páginas marcadas pelo dono, fora da lixeira.
+// O dono é o de config.php ('dono') ou, sem isso, o primeiro usuário que entrou.
+if (in_array($_GET['acao'] ?? '', ['visita', 'imagem_visita'], true)) {
+    $dono = mb_strtolower((string) ($cfg['dono'] ?? $db->query('SELECT usuario FROM usuarios ORDER BY rowid LIMIT 1')->fetchColumn()));
+    if ($_GET['acao'] === 'imagem_visita') {
+        $s = $db->prepare('SELECT imagem FROM entradas WHERE id=? AND usuario=? AND publica=1 AND excluido_em IS NULL');
+        $s->execute([(int) ($_GET['id'] ?? 0), $dono]);
+        $img = $s->fetchColumn();
+        if (!$img || !is_file("$dados/img/$img")) falha('Sem imagem.', 404);
+        header('Content-Type: image/png');
+        header('Cache-Control: private, max-age=120');
+        readfile("$dados/img/$img");
+        exit;
+    }
+    $s = $db->prepare('SELECT titulo,capa,letra FROM usuarios WHERE usuario=?');
+    $s->execute([$dono]);
+    $ajustes = $s->fetch() ?: ['titulo' => 'pequenas vitórias', 'capa' => 'preta', 'letra' => 'mansalva'];
+    $s = $db->prepare('SELECT id,data,texto,imagem FROM entradas WHERE usuario=? AND publica=1 AND excluido_em IS NULL ORDER BY data, id');
+    $s->execute([$dono]);
+    sair_json(['ok' => true, 'ajustes' => $ajustes, 'entradas' => array_map(fn($r) => ['id' => (int) $r['id'],
+        'data' => substr($r['data'], 0, 10) . 'T12:00', 'texto' => $r['texto'], 'temImagem' => (bool) $r['imagem'],
+        'versao' => substr((string) $r['imagem'], 0, 8)], $s->fetchAll())]);
+}
+
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 ini_set('session.use_strict_mode', '1');
 ini_set('session.gc_maxlifetime', '43200');
@@ -36,16 +72,6 @@ session_start();
 if (isset($_SESSION['visto']) && time() - $_SESSION['visto'] > 43200) $_SESSION = [];
 $_SESSION['visto'] = time();
 $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
-
-$db = new PDO("sqlite:$dados/diario.sqlite", null, null, [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-$db->exec('PRAGMA busy_timeout=5000');
-$db->exec('CREATE TABLE IF NOT EXISTS entradas(
-    id INTEGER PRIMARY KEY AUTOINCREMENT, usuario TEXT NOT NULL, data TEXT NOT NULL, texto TEXT NOT NULL DEFAULT "",
-    imagem TEXT, exemplo INTEGER NOT NULL DEFAULT 0, excluido_em TEXT, atualizado_em TEXT NOT NULL)');
-$db->exec('CREATE INDEX IF NOT EXISTS ix_entradas ON entradas(usuario, excluido_em, data)');
-$db->exec('CREATE TABLE IF NOT EXISTS usuarios(usuario TEXT PRIMARY KEY, titulo TEXT NOT NULL DEFAULT "pequenas vitórias",
-    capa TEXT NOT NULL DEFAULT "preta", letra TEXT NOT NULL DEFAULT "mansalva")');
 
 $acao = (string) ($_GET['acao'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'];
@@ -102,11 +128,11 @@ function registro(PDO $db, $id): array {
 }
 function publico(array $r): array {
     return ['id' => (int) $r['id'], 'data' => $r['data'], 'texto' => $r['texto'], 'temImagem' => (bool) $r['imagem'],
-        'versao' => substr((string) $r['imagem'], 0, 8), 'exemplo' => (bool) $r['exemplo'], 'excluidoEm' => $r['excluido_em']];
+        'versao' => substr((string) $r['imagem'], 0, 8), 'exemplo' => (bool) $r['exemplo'], 'publica' => (bool) $r['publica'], 'excluidoEm' => $r['excluido_em']];
 }
-function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null): int {
-    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,atualizado_em) VALUES(?,?,?,?,?,?,?)')
-       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, date('c')]);
+function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null, int $publica = 0): int {
+    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,publica,atualizado_em) VALUES(?,?,?,?,?,?,?,?)')
+       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, $publica, date('c')]);
     return (int) $db->lastInsertId();
 }
 function semear(PDO $db, string $dados): void {
@@ -194,6 +220,7 @@ switch ($acao) {
     case 'sair':
         $_SESSION = [];
         session_destroy();
+        setcookie(session_name(), '', ['expires' => 1] + array_diff_key(session_get_cookie_params(), ['lifetime' => 0]));
         sair_json(['ok' => true]);
     case 'criar':
     case 'importar':
@@ -208,7 +235,7 @@ switch ($acao) {
             if ($s->fetch()) sair_json(['ok' => true, 'repetida' => true]);
         }
         $img = $url !== '' ? guardar_imagem($url, $dados) : null;
-        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img)]);
+        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img, 0, null, $acao === 'criar' && ($corpo['publica'] ?? false) === true ? 1 : 0)]);
     case 'atualizar':
         exigir('registros.editar');
         $r = registro($db, $corpo['id'] ?? 0);
@@ -219,15 +246,15 @@ switch ($acao) {
         if ($texto === '' && $nova === '' && ($tirar || !$r['imagem'])) falha('Escreva algo ou escolha uma imagem.');
         $img = $r['imagem'];
         if ($nova !== '') $img = guardar_imagem($nova, $dados); elseif ($tirar) $img = null;
-        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
-           ->execute([$data, $texto, $img, date('c'), $r['id'], $eu]);
+        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, publica=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
+           ->execute([$data, $texto, $img, ($corpo['publica'] ?? false) === true ? 1 : 0, date('c'), $r['id'], $eu]);
         if ($img !== $r['imagem']) apagar_imagem($r['imagem'], $dados);
         sair_json(['ok' => true]);
     case 'excluir':      // vai para a lixeira
     case 'restaurar':
         exigir('registros.excluir');
         $r = registro($db, $corpo['id'] ?? 0);
-        $db->prepare('UPDATE entradas SET excluido_em=? WHERE id=? AND usuario=?')
+        $db->prepare('UPDATE entradas SET excluido_em=?, publica=0 WHERE id=? AND usuario=?')
            ->execute([$acao === 'excluir' ? date('c') : null, $r['id'], $eu]);
         sair_json(['ok' => true]);
     case 'apagar':       // definitivo, só de dentro da lixeira

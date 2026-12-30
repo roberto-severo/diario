@@ -23,25 +23,26 @@ function perguntar(texto) {
   });
 }
 const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto !== undefined) e.textContent = texto; return e; };
-const urlImg = (x) => `api.php?acao=imagem&id=${x.id}&v=${x.versao}`;
+const urlImg = (x) => `api.php?acao=${eu.visita ? 'imagem_visita' : 'imagem'}&id=${x.id}&v=${x.versao}`;
 const quando = (s) => new Date(s).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
 const vivas = () => entradas.filter((x) => !x.excluidoEm);
 const agora = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
 function fecharTudo() { for (const d of document.querySelectorAll('dialog')) if (d.open) d.close(); }
 function cartao(qual) {                        // o papel ao lado do caderno fechado: login, olá ou nada
-  for (const id of ['fLogin', 'ola']) $(id).hidden = id !== qual;
+  for (const id of ['fLogin', 'ola']) if ($(id)) $(id).hidden = id !== qual;
   document.body.classList.toggle('com-cartao', !!qual);
   $('dica').hidden = !!qual || aberto;
   ajustarCena();
 }
 function mostrarLogin() {
+  if (!$('fLogin')) { location.href = 'entrar'; return; }
   fecharTudo(); abrirLivro(false); cartao('fLogin');
   entradas = []; $('pEsq').replaceChildren(); $('pDir').replaceChildren(); $('itens').replaceChildren(); $('lixo').replaceChildren();
   $('capaTitulo').textContent = 'pequenas vitórias';
 }
 function aplicar(s) {
-  csrf = s.csrf; eu = s;
+  csrf = s.csrf || ''; eu = s; $('aa').hidden = !!s.visita;
   const a = s.ajustes;
   document.body.dataset.capa = a.capa; document.body.dataset.letra = a.letra;
   $('capaTitulo').textContent = document.title = a.titulo;
@@ -76,7 +77,8 @@ function recorte(x) {
   }
   if (x.texto) b.append(el('span', x.temImagem ? 't legenda' : 't', x.texto));
   b.append(el('small', '', new Date(x.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' })));
-  b.onclick = () => abrir(x);
+  if (x.publica) b.append(el('span', 'amostra', 'visitas veem'));
+  b.onclick = () => (eu.visita ? ler(x) : abrir(x));
   return b;
 }
 function celulas(n) {                        // as entradas da vista n
@@ -84,37 +86,130 @@ function celulas(n) {                        // as entradas da vista n
   if (c.length < porVista() && eu.pode.criar) {
     const v = el('button', 'recorte vazio', 'o que foi bom hoje?'); v.type = 'button'; v.onclick = () => abrir(null); c.push(v);
   }
+  if (!c.length && eu.visita) c.push(el('div', 'recorte branco', 'ainda não há páginas para mostrar.'));
   while (c.length < porVista()) c.push(el('div'));
   return c;
 }
 let recem = null; // entrada recém-guardada: entra colando, mesmo se a página for redesenhada
 function desenhar() {
+  if (curva) { curva.cam.remove(); curva = null; virando = false; }
   pagina = Math.min(Math.max(pagina, 0), vistas() - 1);
   const c = celulas(pagina);
   $('pEsq').replaceChildren(...(estreito() ? [] : c.slice(0, 2)));
   $('pDir').replaceChildren(...(estreito() ? c : c.slice(2)));
-  $('ant').disabled = pagina === 0; $('prox').disabled = pagina >= vistas() - 1;
+  cantos();
 }
-// Uma folha de verdade gira na lombada: a frente é a página que sai, o verso é a que chega.
-function virar(d) {
+// ---------- virar a página: o papel dobra e acompanha o dedo ou o mouse
+// Contas em "distância da lombada": x vai de 0 (lombada) a W (borda), dos dois lados do livro.
+// A dobra é a mediatriz entre o canto da folha e o ponto P para onde ele foi puxado.
+const W = 440, H = 620, CANTO = { x: W, y: H }, VIRADO = { x: -W, y: H };
+let curva = null;
+function comecarCurva(d) {
   const n = pagina + d;
-  if (virando || n < 0 || n >= vistas()) return;
-  if (calmo()) { pagina = n; desenhar(); return; }
+  if (virando || n < 0 || n >= vistas()) return null;
   virando = true;
-  const novo = celulas(n), folha = el('div', `folha ${d > 0 ? 'ida' : 'volta'}`);
-  const frente = el('div', 'pagina dir face'), verso = el('div', 'pagina esq face atras');
-  const copia = (p) => [...p.children].map((x) => x.cloneNode(true));
-  if (estreito()) {
-    frente.append(...(d > 0 ? copia($('pDir')) : novo));
-    if (d > 0) $('pDir').replaceChildren(...novo);
-  } else if (d > 0) {
-    frente.append(...copia($('pDir'))); verso.append(...novo.slice(0, 2)); $('pDir').replaceChildren(...novo.slice(2));
-  } else {
-    frente.append(...novo.slice(2)); verso.append(...copia($('pEsq'))); $('pEsq').replaceChildren(...novo.slice(0, 2));
+  const est = estreito(), volta = est && d < 0, lado = est ? 1 : d;   // no celular há uma página só: voltar é desvirar
+  const novo = celulas(n), alvo = lado > 0 ? $('pDir') : $('pEsq'), antigo = [...alvo.children];
+  const cam = el('div', 'curva'), baixo = el('div', 'baixo'), sai = el('div', `pagina ${lado > 0 ? 'dir' : 'esq'}`);
+  const solta = el('div', 'solta'), aba = el('div', `pagina ${lado > 0 ? 'esq' : 'dir'}`);
+  const sombra = el('div', 'faixa'), luz = el('div', 'faixa dobra');
+  baixo.style.left = sai.style.left = lado > 0 && !est ? `${W}px` : '0'; solta.style.left = est ? '0' : `${W}px`;
+  let verso = [];
+  if (volta) sai.append(...novo);
+  else {
+    sai.append(...antigo);
+    if (est) alvo.append(...novo);
+    else { verso = d > 0 ? novo.slice(0, 2) : novo.slice(2); alvo.append(...(d > 0 ? novo.slice(2) : novo.slice(0, 2))); }
   }
-  folha.append(frente, verso); $('miolo').append(folha);
-  const fim = () => { folha.remove(); pagina = n; virando = false; desenhar(); };
-  folha.addEventListener('animationend', fim, { once: true });
+  aba.append(...verso, luz); baixo.append(sombra); solta.append(aba); cam.append(baixo, sai, solta); $('miolo').append(cam);
+  $('miolo').classList.add('virando');
+  curva = { d, n, est, volta, lado, novo, antigo, verso, alvo, cam, sai, solta, aba, sombra, luz, p: volta ? VIRADO : CANTO };
+  dobrar(curva, curva.p);
+  return curva;
+}
+function dobrar(c, alvoP) {
+  let { x, y } = alvoP;
+  // O papel não estica: o canto não se afasta da lombada mais que a própria folha.
+  for (const [cy, r] of [[H, W], [0, Math.hypot(W, H)]]) {
+    const q = Math.hypot(x, y - cy); if (q > r) { x *= r / q; y = cy + (y - cy) * r / q; }
+  }
+  c.p = { x, y };
+  let nx = W - x, ny = H - y; const q = Math.hypot(nx, ny);
+  c.solta.hidden = c.sombra.hidden = q < 2;
+  if (q < 2) { c.sai.style.clipPath = 'none'; return; }
+  nx /= q; ny /= q;
+  const mx = (W + x) / 2, my = (H + y) / 2, m = mx * nx + my * ny;
+  const corte = (sinal) => {
+    const cantos = [[0, 0], [W, 0], [W, H], [0, H]], r = [], f = (a) => sinal * (a[0] * nx + a[1] * ny - m);
+    cantos.forEach((a, i) => {
+      const b = cantos[(i + 1) % 4], fa = f(a), fb = f(b);
+      if (fa >= 0) r.push(a);
+      if (fa * fb < 0) { const t = fa / (fa - fb); r.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    });
+    return r;
+  };
+  const poli = (l, fx) => (l.length < 3 ? 'polygon(0 0,0 0,0 0)' : `polygon(${l.map((a) => `${fx(a[0]).toFixed(2)}px ${a[1].toFixed(2)}px`).join(',')})`);
+  const frente = (v) => (c.lado > 0 ? v : W - v), costas = (v) => (c.lado > 0 ? W - v : v);
+  c.sai.style.clipPath = poli(corte(-1), frente);
+  c.aba.style.clipPath = poli(corte(1), costas);
+  const r11 = 1 - 2 * nx * nx, r12 = -2 * nx * ny, r22 = 1 - 2 * ny * ny, tx = 2 * m * nx, ty = 2 * m * ny;
+  const mat = c.lado > 0 ? [-r11, -r12, r12, r22, r11 * W + tx, r12 * W + ty] : [-r11, r12, -r12, r22, -tx, ty];
+  c.aba.style.transform = `matrix(${mat.map((v) => v.toFixed(5)).join(',')})`;
+  const faixa = (e, px, vx) => { e.style.transform = `translate(${px}px,${my}px) rotate(${Math.atan2(ny, vx)}rad)`; };
+  faixa(c.sombra, frente(mx), c.lado > 0 ? nx : -nx); faixa(c.luz, costas(mx), c.lado > 0 ? -nx : nx);
+}
+function soltarCurva(c, completa, ms, altura) {
+  const fim = () => {
+    if (curva !== c) return;
+    c.cam.remove(); curva = null; virando = false; $('miolo').classList.remove('virando');
+    if (!completa) { c.alvo.replaceChildren(...c.antigo); return; }
+    pagina = c.n;
+    if (c.volta) c.alvo.replaceChildren(...c.novo);
+    else if (!c.est) (c.d > 0 ? $('pEsq') : $('pDir')).replaceChildren(...c.verso);
+    cantos();
+  };
+  if (calmo()) return fim();
+  const de = c.p, para = completa !== c.volta ? VIRADO : CANTO, t0 = performance.now();
+  const passo = (agora) => {
+    if (curva !== c) return;
+    const t = Math.min(1, Math.max(0, (agora - t0) / ms)), s = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+    dobrar(c, { x: de.x + (para.x - de.x) * s, y: de.y + (para.y - de.y) * s - altura * Math.sin(Math.PI * s) });
+    if (t < 1) requestAnimationFrame(passo); else fim();
+  };
+  requestAnimationFrame(passo);
+}
+function virar(d) { const c = comecarCurva(d); if (c) soltarCurva(c, true, 850, 120); }
+function cantos() { $('ant').disabled = pagina === 0; $('prox').disabled = pagina >= vistas() - 1; }
+for (const [id, d] of [['ant', -1], ['prox', 1]]) {
+  const b = $(id); let c = null, ini = null, ult = null, vel = 0;
+  const ponto = (e) => {
+    const r = $('miolo').getBoundingClientRect(), k = r.width / $('miolo').offsetWidth;
+    const x = c.lado * ((e.clientX - r.left) / k - (c.est ? 0 : W));
+    return { x: c.volta ? 2 * x - W : x, y: (e.clientY - r.top) / k };
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button || c) return;
+    e.stopPropagation(); c = comecarCurva(d); if (!c) return;
+    b.setPointerCapture(e.pointerId); ini = [e.clientX, e.clientY]; ult = [e.clientX, e.timeStamp]; vel = 0;
+  });
+  b.addEventListener('pointermove', (e) => {
+    if (!c || curva !== c) return;
+    if (!c.puxou && Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 5) return;
+    c.puxou = true; vel = (e.clientX - ult[0]) / Math.max(1, e.timeStamp - ult[1]); ult = [e.clientX, e.timeStamp];
+    dobrar(c, ponto(e));
+  });
+  const largar = (e) => {
+    if (!c) return;
+    const x = c; c = null; if (curva !== x) return;
+    if (e.type === 'pointercancel') return soltarCurva(x, false, 300, 0);
+    if (!x.puxou) return soltarCurva(x, true, 850, 120);                 // só clicou: vira sozinha
+    if (e.timeStamp - ult[1] > 120) vel = 0;
+    const feito = x.volta ? (x.p.x + W) / (2 * W) : (W - x.p.x) / (2 * W), impulso = -d * vel;
+    const completa = impulso > .5 || (impulso > -.5 && feito > .35);
+    soltarCurva(x, completa, 250 + 450 * (completa ? 1 - feito : feito), completa ? 30 : 0);
+  };
+  b.addEventListener('pointerup', largar); b.addEventListener('pointercancel', largar);
+  b.onclick = (e) => { if (e.detail === 0) virar(d); };                    // teclado e leitores de tela
 }
 function abrirLivro(sim) {
   aberto = sim;
@@ -155,6 +250,12 @@ function lixeira() {
     botao('jogar fora', tentar(async () => { if (await perguntar('Jogar fora de vez? Não dá para desfazer.')) { await api('apagar', { id: x.id }); await carregar(); } }), 'perigo')] : [];
   $('lixo').replaceChildren(...(r.length ? r.map((x) => item(x, acoes(x))) : [el('p', 'nota', 'nada amassado por aqui.')]));
 }
+// ---------- a visita só lê
+function ler(x) {
+  $('lerImg').hidden = !x.temImagem; if (x.temImagem) $('lerImg').src = urlImg(x); else $('lerImg').removeAttribute('src');
+  $('lerTexto').textContent = x.texto; $('lerData').textContent = new Date(x.data).toLocaleDateString('pt-BR', { dateStyle: 'long' });
+  $('leitura').showModal();
+}
 // ---------- criar e editar
 function previa(src) { $('previa').hidden = !src; if (src) $('previa').src = src; else $('previa').removeAttribute('src'); }
 function abrir(x) {
@@ -162,10 +263,11 @@ function abrir(x) {
   editando = x; imagemNova = ''; tirar = false;
   const f = $('fEditor'); f.reset();
   f.elements.data.value = x ? x.data : agora(); f.elements.texto.value = x ? x.texto : '';
+  f.elements.publica.checked = !!(x && x.publica);
   previa(x && x.temImagem ? urlImg(x) : '');
   const pode = x ? eu.pode.editar : true;
   $('edTitulo').textContent = x ? 'uma lembrança' : 'o que foi bom?';
-  for (const c of [f.elements.data, f.elements.texto, $('arquivo'), $('salvar')]) c.disabled = !pode;
+  for (const c of [f.elements.data, f.elements.texto, f.elements.publica, $('arquivo'), $('salvar')]) c.disabled = !pode;
   $('tirar').hidden = !(pode && x && x.temImagem);
   $('excluir').hidden = !(x && eu.pode.excluir);
   $('erroEd').textContent = '';
@@ -184,14 +286,14 @@ const usarImagem = tentar(async (arq) => {
   imagemNova = await paraDataUrl(arq); tirar = false; previa(imagemNova); $('tirar').hidden = false;
 });
 function recebeu(arq) {
-  if (!eu || !arq) return false;
+  if (!eu || eu.visita || !arq) return false;
   if (!$('editor').open) { abrir(null); if (!$('editor').open) return false; }
   usarImagem(arq); return true;
 }
 addEventListener('paste', (e) => {
   const arq = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
   if (arq) { if (recebeu(arq)) e.preventDefault(); return; }
-  if (eu && !$('editor').open && !e.target.closest('input,textarea')) {
+  if (eu && !eu.visita && !$('editor').open && !e.target.closest('input,textarea')) {
     const t = e.clipboardData.getData('text/plain').trim();
     if (t) { e.preventDefault(); abrir(null); $('fEditor').elements.texto.value = t.slice(0, 2000); }
   }
@@ -205,7 +307,7 @@ $('cancelar').onclick = () => $('editor').close();
 $('fEditor').elements.texto.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !$('salvar').disabled) { e.preventDefault(); $('fEditor').requestSubmit(); } };
 $('fEditor').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova };
+  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova, publica: f.publica.checked };
   $('salvar').disabled = true;
   try {
     const r = editando ? await api('atualizar', { ...c, id: editando.id, tirarImagem: tirar }) : await api('criar', c);
@@ -264,11 +366,10 @@ $('procurar').onclick = () => { $('lista').showModal(); listar(); };
 $('verLixo').onclick = () => $('lixeira').showModal();
 for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => b.closest('dialog').close();
 for (const id of ['busca', 'de', 'ate', 'tipo']) $(id).oninput = listar;
-$('capa').onclick = () => { if (!eu) return $('fLogin').elements.usuario.focus(); cartao(null); abrirLivro(true); };
+$('capa').onclick = () => { if (!eu) return $('fLogin')?.elements.usuario.focus(); cartao(null); abrirLivro(true); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberto && !document.querySelector('dialog[open]')) abrirLivro(false); });
 $('mesa').addEventListener('click', (e) => { if (aberto && (e.target === $('mesa') || e.target === $('palco') || e.target === $('cena'))) abrirLivro(false); });
 $('olaAbrir').onclick = () => { try { localStorage.setItem('ola-' + eu.usuario, '1'); } catch {} $('capa').click(); };
-$('ant').onclick = () => virar(-1); $('prox').onclick = () => virar(1);
 addEventListener('keydown', (e) => {
   if (!eu || !aberto || document.querySelector('dialog[open]')) return;
   if (e.key === 'ArrowLeft') virar(-1); if (e.key === 'ArrowRight') virar(1);
@@ -281,11 +382,22 @@ async function iniciar(s) {
   aplicar(s); pagina = 0; abrirLivro(false); await carregar();
   let visto = false; try { visto = !!localStorage.getItem('ola-' + s.usuario); } catch {}
   cartao(visto ? null : 'ola');
+  if (document.body.dataset.modo === 'entrar') history.replaceState(null, '', './');
 }
-$('fLogin').onsubmit = async (e) => {
+async function visitar() {
+  const v = await api('visita'), nao = { ver: true, criar: false, editar: false, excluir: false, exportar: false, importar: false };
+  aplicar({ visita: true, ajustes: v.ajustes, pode: nao }); entradas = v.entradas;
+  pagina = 0; abrirLivro(false); desenhar(); cartao(null);
+}
+if ($('fLogin')) $('fLogin').onsubmit = async (e) => {
   e.preventDefault(); $('erroLogin').textContent = '';
   try { const s = await api('entrar', Object.fromEntries(new FormData(e.target))); e.target.reset(); await iniciar(s); }
   catch (err) { $('erroLogin').textContent = err.message; }
 };
-$('sair').onclick = tentar(async () => { await api('sair', {}); eu = null; mostrarLogin(); csrf = (await api('sessao')).csrf; });
-tentar(async () => { const s = await api('sessao'); csrf = s.csrf; if (s.usuario) await iniciar(s); else mostrarLogin(); })();
+$('sair').onclick = tentar(async () => { await api('sair', {}); location.href = './'; });
+tentar(async () => {
+  const modo = document.body.dataset.modo;
+  if (modo === 'visita') return visitar();
+  const s = await api('sessao'); csrf = s.csrf;
+  if (s.usuario) await iniciar(s); else if (modo === 'entrar') mostrarLogin(); else await visitar();
+})();

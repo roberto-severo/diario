@@ -1,8 +1,11 @@
 <?php
+// visita: só as páginas liberadas. talvez: há um cookie de sessão, o app confere. entrar: a tela de login (entrar.php).
+$modo = $modo ?? (isset($_GET['visita']) || empty($_COOKIE['diario_sess']) ? 'visita' : 'talvez');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-header('Cache-Control: no-cache');
+header('Cache-Control: no-store');
+header('X-LiteSpeed-Cache-Control: no-cache');
 ?><!doctype html>
 <html lang="pt-BR">
 <head>
@@ -10,9 +13,9 @@ header('Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>pequenas vitórias</title>
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
-<body data-capa="preta" data-letra="mansalva">
+<body data-capa="preta" data-letra="mansalva" data-modo="<?= $modo ?>">
 <main id="mesa">
   <div id="palco">
     <div id="cena">
@@ -29,6 +32,7 @@ header('Cache-Control: no-cache');
     </div>
   </div>
 
+<?php if ($modo === 'entrar'): ?>
   <form id="fLogin" class="cartao" hidden>
     <h1>oi.</h1>
     <p>Este caderno é seu. Entre para abrir.</p>
@@ -37,6 +41,7 @@ header('Cache-Control: no-cache');
     <p class="erro" id="erroLogin" role="alert"></p>
     <button class="forte">entrar</button>
   </form>
+<?php endif ?>
 
   <div id="ola" class="cartao" hidden>
     <h1>olá.</h1>
@@ -55,8 +60,14 @@ header('Cache-Control: no-cache');
     <div class="linha"><input name="data" type="datetime-local" aria-label="Quando" required>
       <label class="anexo">foto<input id="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       <button type="button" id="tirar" hidden>sem foto</button></div>
+    <label class="visitas"><input type="checkbox" name="publica"> mostrar para visitas</label>
     <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
   </form>
+</dialog>
+
+<dialog id="leitura">
+  <img id="lerImg" alt="" hidden><p id="lerTexto"></p><small id="lerData"></small>
+  <button class="fechar" data-fecha>fechar</button>
 </dialog>
 
 <dialog id="painel">
@@ -74,7 +85,7 @@ header('Cache-Control: no-cache');
   <div class="linha">
     <button id="procurar">procurar</button><button id="verLixo">lixeira</button>
     <button id="expJson">guardar uma cópia</button><button id="impBtn">trazer uma cópia</button><button id="expCsv">planilha (CSV)</button>
-    <button id="limpar">tirar os exemplos</button><button id="sair">sair</button>
+    <button id="limpar">tirar os exemplos</button><a class="botao" href="./?visita=1" target="_blank">ver como visita</a><button id="sair">sair</button>
   </div>
   <input id="impArq" type="file" accept=".json,application/json" hidden>
   <button class="fechar" data-fecha>pronto</button>
@@ -96,6 +107,6 @@ header('Cache-Control: no-cache');
 
 <dialog id="pergunta"><p id="pTexto"></p><div class="linha"><button id="pSim" class="rasga">sim</button><button id="pNao">não</button></div></dialog>
 <div id="aviso" role="status"></div>
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

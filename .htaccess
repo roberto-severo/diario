@@ -4,3 +4,8 @@ DirectoryIndex index.php
   Require all denied
 </FilesMatch>
 RedirectMatch 404 "/\.git"
+RewriteEngine On
+RewriteRule ^entrar$ entrar.php [L]
+<FilesMatch "\.md$">
+  Require all denied
+</FilesMatch>
