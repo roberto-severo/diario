@@ -5,6 +5,8 @@ Um caderno pessoal para guardar bons momentos: uma frase, uma foto, um print. Fi
 ![Página virando pelo canto](docs/img/virar.jpg)
 
 - Caderno que abre, com páginas que se viram puxando o canto.
+- Álbum de figuras, cartões para escrever e desenhos para colar.
+- Foto, texto e desenhos arrumados na página com o mouse.
 - Papel antigo, com bordas irregulares.
 - Texto e fotos tortas, presas com fita, busca, lixeira e cópia de segurança.
 - **Toda página nasce privada.** Visitas veem só as que o dono libera, uma a uma, sem nenhum sinal de login.

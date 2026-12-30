@@ -22,7 +22,9 @@ diario-privado/         fora da área pública, nunca vai para o Git
 | `entrar.php` | abre `index.php` no modo `entrar`; o `.htaccess` atende por `/diario/entrar` |
 | `api.php` | todas as ações, regras de acesso e o banco |
 | `app.js` | caderno, dobra da página, editor, busca, cópias |
+| `album.js` | lista de figuras, cartões (com a área do texto) e desenhos |
 | `estilo.css` | aparência |
+| `arte/album/`, `arte/desenhos/` | imagens do álbum e desenhos para colar |
 | `arte/`, `fontes/`, `exemplos/` | capas e papel, letras, imagens das páginas de exemplo |
 
 ## Instalar
@@ -60,7 +62,7 @@ Se a aplicação não usa autorização no Aut2x, tudo é permitido a quem entra
 
 ## Publicar uma mudança
 
-1. Se mudou `app.js` ou `estilo.css`, aumente o `?v=` deles em `index.php`. Sem isso, o navegador pode usar a versão antiga.
+1. Se mudou `app.js` ou `estilo.css`, aumente o `?v=` deles (vale também para `album.js`) em `index.php`. Sem isso, o navegador pode usar a versão antiga.
 2. Anote no `CHANGELOG.md`.
 3. Envie para a branch `main`.
 4. Na Hostinger, em **Avançado → Git**, faça o deploy do repositório `diario`.
@@ -79,12 +81,13 @@ Tudo em `api.php?acao=...`, com resposta em JSON. As ações por POST exigem o c
 | `entrar` | qualquer pessoa: `usuario`, `senha` | POST |
 | `listar`, `imagem&id=` | logado | GET |
 | `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica`, `angulo` | POST |
+| `arranjar` | logado: `id`, `arranjo` | POST |
 | `excluir`, `restaurar`, `apagar`, `esvaziar`, `limpar_exemplos` | logado | POST |
 | `importar`, `ajustes`, `sair` | logado | POST |
 
 ## Banco
 
-- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `atualizado_em`
+- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `arranjo` (JSON), `atualizado_em`
 - **usuarios**: `usuario`, `titulo`, `capa`, `letra`
 
 Tabelas e colunas novas são criadas no próprio `api.php`, na primeira visita depois do deploy. Para acrescentar uma coluna, siga o exemplo de `publica`: confira em `PRAGMA table_info` e só então use `ALTER TABLE`.
@@ -112,6 +115,16 @@ As contas usam a distância da lombada, por isso servem para os dois lados. Com 
 
 Linhas, manchas, sombra da lombada e borda irregular estão nas imagens `arte/pagina-esq.webp` e `arte/pagina-dir.webp`, com transparência fora do contorno. Para mudar o papel, troque as duas imagens (880 × 1240, uma espelho da outra). `arte/papel.webp` é o fundo dos cartões e janelas.
 
+## Arranjo da página
+
+`arranjo` guarda o que foi arrastado, em pixels do caderno (página de 440 × 620), a partir do centro da lembrança:
+
+```json
+{"f": [40, -20], "t": [0, 15], "d": [{"n": "sol", "x": 90, "y": -60, "a": 12, "e": 1.4}]}
+```
+
+`f` = foto, `t` = texto, `d` = desenhos (`n` nome do arquivo, `a` ângulo, `e` tamanho). O servidor passa tudo por `arranjo_valido()`.
+
 ## Testar no computador
 
 Crie um Aut2x de mentira em uma pasta **fora do repositório**, por exemplo `teste/aut2x/index.php`:
@@ -138,6 +151,9 @@ Antes de publicar, confira: visita sem páginas liberadas; liberar e esconder um
 ## Acrescentar sem estranhar
 
 - **Capa nova:** imagem em `arte/capa-nome.webp`; o nome na lista de `ajustes` em `api.php`; a cor e a imagem em `estilo.css`; a opção em `index.php`.
+- **Figura nova:** imagem `.webp` em `arte/album/` (720 × 510) e uma linha em `FIGURAS`, no `album.js`.
+- **Cartão novo:** o mesmo, em `CARTOES`, com a área do texto.
+- **Desenho novo:** `.webp` com fundo transparente em `arte/desenhos/` e o nome em `DESENHOS`. Use só letras minúsculas e hífen.
 - **Letra nova:** arquivo em `fontes/`; o nome em `api.php`; `@font-face` e `data-letra` em `estilo.css`; a opção em `index.php`.
 - **Campo novo na página:** coluna no banco, `publico()`, `criar` e `atualizar` em `api.php`; o editor em `index.php` e `app.js`. Só inclua em `visita` se for mesmo para todos verem.
 - **Jeito de ser:** é um caderno pessoal. Sem menus, sem marca, e o que não for escrever ou ler fica no botão Aa.

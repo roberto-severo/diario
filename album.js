@@ -1,0 +1,48 @@
+'use strict';
+// Álbum: figuras prontas (arte/album), cartões para escrever e desenhos soltos (arte/desenhos).
+// Cartão: área do texto em x, y, w, h sobre a largura L; t = maior letra, c = cor da tinta.
+const FIGURAS = [
+  ['cafe', 'um café'],
+  ['livro', 'um bom livro'],
+  ['aniversario', 'aniversário'],
+  ['trofeu', 'consegui!'],
+  ['corrida', 'corrida'],
+  ['bicicleta', 'bicicleta'],
+  ['montanha', 'montanha'],
+  ['praia', 'praia'],
+  ['viagem', 'viagem'],
+  ['cachorro', 'cachorro'],
+  ['gato', 'gato'],
+  ['flores', 'flores'],
+  ['carinho', 'com carinho'],
+  ['musica', 'música'],
+  ['mesa', 'boa mesa'],
+  ['casa', 'casa'],
+  ['descanso', 'boa noite'],
+  ['formatura', 'aprendi'],
+  ['presente', 'presente'],
+  ['trabalho', 'deu certo'],
+  ['amigos', 'entre amigos'],
+  ['foto', 'um registro'],
+  ['futebol', 'futebol'],
+  ['chuva', 'dia de chuva'],
+];
+const CARTOES = [
+  ['bilhete', 'bilhete', { L: 480, x: 80, y: 36, w: 376, h: 276, t: 58, c: '#22304a' }],
+  ['lembrete', 'lembrete', { L: 400, x: 34, y: 70, w: 332, h: 260, t: 62, c: '#22304a' }],
+  ['etiqueta', 'etiqueta', { L: 480, x: 100, y: 40, w: 346, h: 220, t: 62, c: '#3a2616' }],
+  ['mensagem', 'mensagem', { L: 480, x: 62, y: 56, w: 356, h: 184, t: 54, c: '#22304a' }],
+  ['ingresso', 'ingresso', { L: 520, x: 164, y: 32, w: 320, h: 196, t: 54, c: '#f4e8cc' }],
+  ['conquista', 'conquista', { L: 480, x: 48, y: 44, w: 384, h: 156, t: 54, c: '#22304a' }],
+  ['postal', 'postal', { L: 500, x: 30, y: 40, w: 290, h: 250, t: 50, c: '#22304a' }],
+  ['quadro', 'quadro-negro', { L: 480, x: 44, y: 40, w: 392, h: 250, t: 60, c: '#f5f0e0' }],
+  ['quadriculado', 'quadriculado', { L: 480, x: 30, y: 30, w: 420, h: 280, t: 60, c: '#22304a' }],
+  ['telegrama', 'telegrama', { L: 500, x: 34, y: 88, w: 432, h: 200, t: 52, c: '#3a2616' }],
+  ['convite', 'convite', { L: 480, x: 80, y: 76, w: 320, h: 188, t: 54, c: '#22304a' }],
+  ['bolinhas', 'bolinhas', { L: 480, x: 62, y: 66, w: 356, h: 208, t: 58, c: '#c4552d' }],
+  ['amor', 'bilhete de amor', { L: 480, x: 100, y: 48, w: 280, h: 244, t: 56, c: '#c4552d' }],
+  ['listras', 'listrado', { L: 480, x: 64, y: 82, w: 352, h: 176, t: 56, c: '#22304a' }],
+  ['receita', 'receita', { L: 480, x: 28, y: 84, w: 424, h: 240, t: 48, c: '#22304a' }],
+  ['noite', 'céu de noite', { L: 480, x: 56, y: 50, w: 368, h: 230, t: 58, c: '#f5ecd2' }],
+];
+const DESENHOS = ['estrela', 'coracao', 'sol', 'lua', 'nuvem', 'arcoiris', 'foguete', 'balao', 'cupcake', 'cachorro', 'gato', 'pata', 'flor', 'margarida', 'folha', 'cogumelo', 'borboleta', 'abelha', 'cacto', 'aviaozinho', 'lampada', 'medalha', 'raio', 'coroa', 'sorriso', 'nota', 'presente', 'xicara', 'livros', 'bola', 'camera', 'carta', 'mala', 'guardachuva', 'foifeito', 'viva', 'uau', 'r-seta', 'r-seta-curva', 'r-coracao', 'r-estrela', 'r-sublinhado', 'r-circulo', 'r-exclama', 'r-sorriso', 'r-espiral', 'r-flor', 'r-certo', 'r-brilho'];

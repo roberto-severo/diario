@@ -1,5 +1,11 @@
 # Histórico
 
+## 1.3.0 (30/12/2026)
+- Álbum com 24 figuras e 16 cartões para escrever.
+- 49 desenhos e rabiscos para colar na página, com giro e tamanho.
+- Foto, texto e desenhos se arrastam direto na página.
+- Editor mais curto, com o botão "guardar" sempre à vista.
+
 ## 1.2.1 (30/12/2026)
 - "Ver como visita" abre na mesma aba e tem o botão "voltar ao meu caderno", que só o dono vê.
 

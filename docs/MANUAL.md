@@ -43,6 +43,38 @@ Toda foto nova já entra um pouco torta, como se tivesse sido colada na pressa. 
 
 ![Fotos tortas no caderno](img/torta.jpg)
 
+## Usar o álbum
+
+Não tem foto? Na tela da lembrança, clique em **álbum**.
+
+- **Figuras:** café, livro, viagem, corrida, aniversário e outras. Clique e ela entra como foto.
+- **Cartões para escrever:** bilhete, lembrete, postal, ingresso, quadro-negro e outros. Escolha um e digite o texto no campo que aparece. A letra diminui sozinha até caber.
+
+O que você escreve no cartão vira parte da imagem. Depois de guardar, para corrigir o texto, escolha o cartão de novo.
+
+![Álbum](img/album.jpg)
+
+## Colar desenhos
+
+1. Clique na aba **verde com a estrela**, ao lado do caderno.
+2. **Arraste** um desenho para a página. Só clicar também cola.
+3. Clique em **pronto**.
+
+Clique em um desenho já colado para mexer nele:
+
+- bolinha **laranja**: arraste para girar e mudar o tamanho;
+- **×** ou tecla Delete: tira o desenho.
+
+Cada desenho pertence à lembrança mais próxima e vai junto com ela para a lixeira. São até 30 por lembrança.
+
+![Desenhos na página](img/desenhos.jpg)
+
+## Arrumar a página com o mouse
+
+Com o caderno aberto, arraste a **foto**, o **texto** ou um **desenho** para onde quiser dentro da página. Fica salvo na hora. No celular, segure um instante antes de arrastar.
+
+Clicar sem arrastar continua abrindo a lembrança.
+
 ## Mudar ou arrancar
 
 Clique na lembrança. Ali você muda texto, data e foto. **Arrancar a página** manda para a lixeira.

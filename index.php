@@ -13,7 +13,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>pequenas vitórias</title>
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body data-capa="preta" data-letra="mansalva" data-modo="<?= $modo ?>">
 <main id="mesa">
@@ -25,6 +25,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
         <div class="pagina esq" id="pEsq"></div><div class="pagina dir" id="pDir"></div>
         <button id="ant" class="canto" aria-label="Página anterior"></button><button id="prox" class="canto" aria-label="Próxima página"></button>
         <button id="aa" type="button" aria-label="Ajustes, busca e lixeira">Aa</button>
+        <button id="abaDes" type="button" aria-label="Desenhos para colar"><img src="arte/desenhos/estrela.webp" alt="" draggable="false"></button>
       </div>
       <div id="fitaMarca"></div>
       <button id="capa" type="button" aria-label="Abrir o diário"><span class="frente"><strong id="capaTitulo"></strong></span><span class="verso"></span></button>
@@ -49,6 +50,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
     <button id="olaAbrir" class="forte">abrir o diário</button>
   </div>
 </main>
+<div id="bandeja" hidden><p>arraste para a página</p><div id="bandejaItens"></div><button id="fechaBandeja" type="button">pronto</button></div>
 <p id="dica" hidden></p>
 <?php if (isset($_GET['visita']) && !empty($_COOKIE['diario_sess'])): ?>
 <a id="voltar" href="./" hidden>← voltar ao meu caderno</a>
@@ -59,14 +61,23 @@ header('X-LiteSpeed-Cache-Control: no-cache');
     <h2 id="edTitulo"></h2>
     <img id="previa" alt="Imagem da lembrança" hidden>
     <div class="linha giro" id="giro" hidden><input name="angulo" type="range" min="-25" max="25" step="1" aria-label="Inclinação da foto"><button type="button" id="jogar">de qualquer jeito</button></div>
-    <textarea name="texto" rows="3" maxlength="2000" aria-label="O que foi bom?" placeholder="o que foi bom?"></textarea>
+    <div id="noCartao" hidden><input id="cartaoTexto" maxlength="160" placeholder="escreva no cartão..." aria-label="Texto do cartão"></div>
+    <textarea name="texto" rows="2" maxlength="2000" aria-label="O que foi bom?" placeholder="o que foi bom?"></textarea>
     <p class="erro" id="erroEd" role="alert"></p>
     <div class="linha"><input name="data" type="datetime-local" aria-label="Quando" required>
       <label class="anexo">foto<input id="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <button type="button" id="verAlbum">álbum</button>
       <button type="button" id="tirar" hidden>sem foto</button></div>
     <label class="visitas"><input type="checkbox" name="publica"> mostrar para visitas</label>
     <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
   </form>
+</dialog>
+
+<dialog id="album">
+  <h2>álbum</h2>
+  <h3>cartões para escrever</h3><div class="grade" id="albCartoes"></div>
+  <h3>figuras</h3><div class="grade" id="albFiguras"></div>
+  <button class="fechar" data-fecha>fechar</button>
 </dialog>
 
 <dialog id="leitura">
@@ -111,6 +122,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 
 <dialog id="pergunta"><p id="pTexto"></p><div class="linha"><button id="pSim" class="rasga">sim</button><button id="pNao">não</button></div></dialog>
 <div id="aviso" role="status"></div>
-<script src="app.js?v=7" defer></script>
+<script src="album.js?v=1" defer></script>
+<script src="app.js?v=8" defer></script>
 </body>
 </html>

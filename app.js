@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-let csrf = '', eu = null, entradas = [], pagina = 0, editando = null, imagemNova = '', tirar = false;
+let csrf = '', eu = null, entradas = [], pagina = 0, editando = null, imagemNova = '', tirar = false, cartaoAtual = null, toque = null;
 
 async function api(acao, corpo, extra = '') {
   const r = await fetch(`api.php?acao=${acao}${extra}`, corpo === undefined ? {} :
@@ -42,7 +42,7 @@ function mostrarLogin() {
   $('capaTitulo').textContent = 'pequenas vitórias';
 }
 function aplicar(s) {
-  csrf = s.csrf || ''; eu = s; $('aa').hidden = !!s.visita;
+  csrf = s.csrf || ''; eu = s; $('aa').hidden = !!s.visita; $('abaDes').hidden = !s.pode.editar;
   const a = s.ajustes;
   document.body.dataset.capa = a.capa; document.body.dataset.letra = a.letra;
   $('capaTitulo').textContent = document.title = a.titulo;
@@ -64,7 +64,7 @@ const vistas = () => Math.max(1, Math.ceil((vivas().length + (eu.pode.criar ? 1 
 function ajustarCena() {
   const palco = $('palco'); if (!palco.clientWidth) return;
   const largura = aberto && !estreito() ? 880 : 440;
-  const altura = document.body.classList.contains('com-cartao') && estreito() ? innerHeight * 0.45 : innerHeight - (estreito() ? 120 : 90);
+  const altura = document.body.classList.contains('com-cartao') && estreito() ? innerHeight * 0.45 : innerHeight - (estreito() ? 120 : 90) - ($('bandeja').hidden ? 0 : 130);
   const k = Math.max(0.3, Math.min(1.15, palco.clientWidth / (largura + 50), altura / 690));
   $('cena').style.transform = `translateX(-50%) scale(${k})`;
   palco.style.height = `${690 * k}px`;
@@ -76,15 +76,128 @@ function recorte(x) {
   const b = el('button', `recorte r${x.id % 4}`); b.type = 'button'; b.dataset.id = x.id; if (x.id === recem) b.classList.add('colando');
   if (x.temImagem) {
     const f = el('span', 'foto'), i = el('img'); i.src = urlImg(x); i.alt = ''; i.draggable = false;
-    entortar(f, jeito(x)); f.style.setProperty('--x', `${Math.round(Math.cos(x.id * 78.233) * 16)}px`);
+    entortar(f, jeito(x)); mover(f, x.arranjo?.f || [Math.round(Math.cos(x.id * 78.233) * 16), 0]); if (eu.pode.editar) arrastavel(f, x, 'f');
     f.append(i, el('span', 'adesivo'), el('span', 'adesivo b')); b.append(f);
   }
-  if (x.texto) b.append(el('span', x.temImagem ? 't legenda' : 't', x.texto));
-  b.append(el('small', '', new Date(x.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' })));
-  if (x.publica) b.append(el('span', 'amostra', 'visitas veem'));
-  b.onclick = () => (eu.visita ? ler(x) : abrir(x));
+  const e = el('span', 'escrito'); mover(e, x.arranjo?.t || [0, 0]); if (eu.pode.editar) arrastavel(e, x, 't');
+  if (x.texto) e.append(el('span', x.temImagem ? 't legenda' : 't', x.texto));
+  e.append(el('small', '', new Date(x.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' })));
+  if (x.publica) e.append(el('span', 'amostra', 'visitas veem'));
+  b.append(e, ...(x.arranjo?.d || []).map((d) => desenho(x, d)));
+  b.onclick = () => { if (arrastou) return; if (escolhido) return escolher(null); if (eu.visita) ler(x); else abrir(x); };
   return b;
 }
+// ---------- arrumar a página: foto, texto e desenhos se arrastam com o mouse ou o dedo
+// Posições em pixels do caderno (página de 440 x 620), a partir do centro da lembrança.
+let arrastou = false, escolhido = null;
+function mover(e, [x, y]) { e.style.setProperty('--x', `${x}px`); e.style.setProperty('--y', `${y}px`); e.pos = [x, y]; }
+const escala = () => $('miolo').getBoundingClientRect().width / $('miolo').offsetWidth;
+const salvarArranjo = tentar(async (x) => {
+  try { await api('arranjar', { id: x.id, arranjo: x.arranjo }); } catch (e) { await carregar(); throw e; }
+});
+function acompanhar(e, alvo, aoMover, aoSoltar) {      // segue o ponteiro; no toque, espera um instante para não brigar com o deslizar
+  if (e.button) return;
+  const ini = [e.clientX, e.clientY], t0 = e.timeStamp; let ativo = false;
+  const move = (v) => {
+    if (v.pointerId !== e.pointerId) return;
+    const dx = v.clientX - ini[0], dy = v.clientY - ini[1];
+    if (!ativo) {
+      if (Math.hypot(dx, dy) < 5) return;
+      if (e.pointerType === 'touch' && v.timeStamp - t0 < 180) return fim();
+      ativo = arrastou = true; toque = null; alvo.setPointerCapture(e.pointerId); alvo.classList.add('pegando');
+    }
+    aoMover(dx, dy, v);
+  };
+  const fim = (v) => {
+    if (v && v.pointerId !== e.pointerId) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim);
+    alvo.classList.remove('pegando');
+    if (ativo) { aoSoltar(); setTimeout(() => { arrastou = false; }, 0); }
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+}
+function arrastavel(e, x, chave, d) {
+  e.classList.add('solto');
+  e.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('.pega,.tira')) return;
+    const k = escala(), [x0, y0] = e.pos, r = e.getBoundingClientRect(), p = e.closest('.pagina').getBoundingClientRect(), folga = 24 * k;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, prende = (v, a, b) => Math.min(Math.max(v, a), b);
+    acompanhar(ev, e, (dx, dy) => {                   // o centro nunca sai da página
+      const nx = prende(cx + dx, p.left + folga, p.right - folga) - cx, ny = prende(cy + dy, p.top + folga, p.bottom - folga) - cy;
+      mover(e, [Math.round(x0 + nx / k), Math.round(y0 + ny / k)]);
+    }, () => {
+      x.arranjo = { ...x.arranjo };
+      if (d) [d.x, d.y] = e.pos; else x.arranjo[chave] = e.pos;
+      salvarArranjo(x);
+    });
+  });
+}
+function girado(e, d) { e.style.setProperty('--a', `${d.a}deg`); e.style.setProperty('--e', d.e); }
+function desenho(x, d) {
+  const s = el('span', 'desenho'), i = el('img'); i.src = `arte/desenhos/${d.n}.webp`; i.alt = ''; i.draggable = false;
+  s.append(i); mover(s, [d.x, d.y]); girado(s, d);
+  if (!eu.pode.editar) return s;
+  arrastavel(s, x, 'd', d);
+  const pega = el('i', 'pega'), tira = el('i', 'tira'); pega.title = 'girar e mudar o tamanho'; tira.title = 'tirar';
+  pega.addEventListener('pointerdown', (ev) => {
+    ev.stopPropagation();
+    const r = i.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const ang = (v) => Math.atan2(v.clientY - cy, v.clientX - cx) * 180 / Math.PI, dist = (v) => Math.hypot(v.clientX - cx, v.clientY - cy);
+    const a0 = d.a - ang(ev), e0 = d.e / Math.max(8, dist(ev));
+    acompanhar(ev, pega, (dx, dy, v) => {
+      let a = Math.round(a0 + ang(v)); a = ((a + 540) % 360) - 180;
+      d.a = Math.abs(a) < 4 ? 0 : a; d.e = +Math.min(2.6, Math.max(.35, e0 * dist(v))).toFixed(2); girado(s, d);
+    }, () => salvarArranjo(x));
+  });
+  tira.onclick = (ev) => { ev.stopPropagation(); tirarDesenho(); };
+  s.append(pega, tira);
+  s.onclick = (ev) => { ev.stopPropagation(); if (!arrastou && !ev.target.closest('.pega,.tira')) escolher(escolhido?.s === s ? null : { s, x, d }); };
+  return s;
+}
+function escolher(e) { escolhido?.s.classList.remove('sel'); escolhido = e; e?.s.classList.add('sel'); }
+function tirarDesenho() {
+  const { s, x, d } = escolhido; escolher(null); s.remove();
+  x.arranjo.d = x.arranjo.d.filter((o) => o !== d); salvarArranjo(x);
+}
+// Cola na lembrança mais próxima do ponto; sem ponto, na primeira da página aberta.
+function colarDesenho(n, px, py) {
+  const pags = [$('pEsq'), $('pDir')].filter((p) => p.offsetWidth), k = escala(), r = (e) => e.getBoundingClientRect();
+  const cels = pags.flatMap((p) => [...p.querySelectorAll('[data-id]')]);
+  if (!cels.length) return avisar('primeiro escreva uma lembrança nesta página.');
+  const longe = (e, x, y) => Math.hypot(x - r(e).left - r(e).width / 2, y - r(e).top - r(e).height / 2);
+  if (px === undefined) { const c = r(cels[0]); px = c.left + c.width * (.25 + Math.random() * .5); py = c.top + c.height * (.2 + Math.random() * .6); }
+  const pag = pags.find((p) => px >= r(p).left && px <= r(p).right && p.querySelector('[data-id]'));
+  const cel = cels.filter((c) => !pag || pag.contains(c)).sort((a, b) => longe(a, px, py) - longe(b, px, py))[0];
+  const p = r(cel.closest('.pagina')), c = r(cel), f = 24 * k;
+  px = Math.min(Math.max(px, p.left + f), p.right - f); py = Math.min(Math.max(py, p.top + f), p.bottom - f);
+  const x = entradas.find((e) => e.id === +cel.dataset.id);
+  if ((x.arranjo?.d || []).length >= 30) return avisar('já há desenhos demais nesta lembrança.');
+  const d = { n, x: Math.round((px - c.left - c.width / 2) / k), y: Math.round((py - c.top - c.height / 2) / k), a: Math.round(Math.random() * 24 - 12), e: 1 };
+  x.arranjo = { ...x.arranjo, d: [...(x.arranjo?.d || []), d] };
+  const s = desenho(x, d); cel.append(s); escolher({ s, x, d }); salvarArranjo(x);
+}
+function abrirBandeja(sim) {
+  if (sim && !$('bandejaItens').children.length) for (const n of DESENHOS) {
+    const b = el('button'), i = el('img'); b.type = 'button'; i.src = `arte/desenhos/${n}.webp`; i.alt = n.replace(/^r-/, 'rabisco ').replace(/-/g, ' '); i.draggable = false; b.append(i);
+    b.addEventListener('pointerdown', (ev) => {
+      let g = null, ult = null;
+      acompanhar(ev, b, (dx, dy, v) => {
+        if (!g) { g = el('img', 'fantasma'); g.src = i.src; g.style.width = `${84 * escala()}px`; document.body.append(g); }
+        ult = v; g.style.left = `${v.clientX}px`; g.style.top = `${v.clientY}px`;
+      }, () => {
+        g?.remove(); const m = $('miolo').getBoundingClientRect();
+        if (ult && ult.clientX > m.left && ult.clientX < m.right && ult.clientY > m.top && ult.clientY < m.bottom) colarDesenho(n, ult.clientX, ult.clientY);
+      });
+    });
+    b.onclick = () => { if (!arrastou) colarDesenho(n); };
+    $('bandejaItens').append(b);
+  }
+  if (!sim) escolher(null);
+  $('bandeja').hidden = !sim; document.body.classList.toggle('com-bandeja', sim); ajustarCena();
+}
+$('bandejaItens').addEventListener('wheel', (e) => { if (!e.deltaX) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
+$('abaDes').onclick = () => abrirBandeja($('bandeja').hidden);
+$('fechaBandeja').onclick = () => abrirBandeja(false);
 function celulas(n) {                        // as entradas da vista n
   const c = vivas().slice(n * porVista(), (n + 1) * porVista()).map(recorte);
   if (c.length < porVista() && eu.pode.criar) {
@@ -96,6 +209,7 @@ function celulas(n) {                        // as entradas da vista n
 }
 let recem = null; // entrada recém-guardada: entra colando, mesmo se a página for redesenhada
 function desenhar() {
+  escolher(null);
   if (curva) { curva.cam.remove(); curva = null; virando = false; }
   pagina = Math.min(Math.max(pagina, 0), vistas() - 1);
   const c = celulas(pagina);
@@ -111,7 +225,7 @@ let curva = null;
 function comecarCurva(d) {
   const n = pagina + d;
   if (virando || n < 0 || n >= vistas()) return null;
-  virando = true;
+  virando = true; escolher(null);
   const est = estreito(), volta = est && d < 0, lado = est ? 1 : d;   // no celular há uma página só: voltar é desvirar
   const novo = celulas(n), alvo = lado > 0 ? $('pDir') : $('pEsq'), antigo = [...alvo.children];
   const cam = el('div', 'curva'), baixo = el('div', 'baixo'), sai = el('div', `pagina ${lado > 0 ? 'dir' : 'esq'}`);
@@ -216,7 +330,7 @@ for (const [id, d] of [['ant', -1], ['prox', 1]]) {
   b.onclick = (e) => { if (e.detail === 0) virar(d); };                    // teclado e leitores de tela
 }
 function abrirLivro(sim) {
-  aberto = sim;
+  aberto = sim; if (!sim && !$('bandeja').hidden) abrirBandeja(false);
   $('cena').classList.toggle('aberto', sim);
   $('capa').tabIndex = sim ? -1 : 0;
   $('miolo').inert = !sim;
@@ -261,14 +375,14 @@ function ler(x) {
   $('leitura').showModal();
 }
 // ---------- criar e editar
-function previa(src) { $('previa').hidden = $('giro').hidden = !src; if (src) $('previa').src = src; else $('previa').removeAttribute('src'); }
+function previa(src) { $('previa').hidden = $('giro').hidden = !src; if (!cartaoAtual) $('noCartao').hidden = true; if (src) $('previa').src = src; else $('previa').removeAttribute('src'); }
 const sorteio = () => (Math.random() < .5 ? -1 : 1) * (4 + Math.floor(Math.random() * 12));
 function girar(a) { $('fEditor').elements.angulo.value = a; entortar($('previa'), a); }
 $('fEditor').elements.angulo.oninput = (e) => entortar($('previa'), +e.target.value);
 $('jogar').onclick = () => girar(sorteio());
 function abrir(x) {
   if (!x && !eu.pode.criar) return avisar('Seu usuário não pode criar entradas.');
-  editando = x; imagemNova = ''; tirar = false;
+  editando = x; imagemNova = ''; tirar = false; cartaoAtual = null;
   const f = $('fEditor'); f.reset();
   f.elements.data.value = x ? x.data : agora(); f.elements.texto.value = x ? x.texto : '';
   f.elements.publica.checked = !!(x && x.publica);
@@ -276,7 +390,7 @@ function abrir(x) {
   previa(x && x.temImagem ? urlImg(x) : '');
   const pode = x ? eu.pode.editar : true;
   $('edTitulo').textContent = x ? 'uma lembrança' : 'o que foi bom?';
-  for (const c of [f.elements.data, f.elements.texto, f.elements.publica, f.elements.angulo, $('jogar'), $('arquivo'), $('salvar')]) c.disabled = !pode;
+  for (const c of [f.elements.data, f.elements.texto, f.elements.publica, f.elements.angulo, $('jogar'), $('verAlbum'), $('arquivo'), $('salvar')]) c.disabled = !pode;
   $('tirar').hidden = !(pode && x && x.temImagem);
   $('excluir').hidden = !(x && eu.pode.excluir);
   $('erroEd').textContent = '';
@@ -292,8 +406,46 @@ async function paraDataUrl(arq) {
 }
 const usarImagem = tentar(async (arq) => {
   if ($('arquivo').disabled) return;
-  imagemNova = await paraDataUrl(arq); tirar = false; previa(imagemNova); $('tirar').hidden = false;
+  cartaoAtual = null; imagemNova = await paraDataUrl(arq); tirar = false; previa(imagemNova); $('tirar').hidden = false;
 });
+// ---------- álbum: figuras prontas e cartões em que se escreve
+const carregarImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Não consegui abrir a figura.')); i.src = src; });
+async function usarFigura([arq, , area]) {
+  const img = await carregarImg(`arte/album/${arq}.webp`);
+  $('album').close(); girar(sorteio()); tirar = false; $('tirar').hidden = false; $('arquivo').value = '';
+  cartaoAtual = area ? { img, area } : null;
+  $('cartaoTexto').value = ''; $('noCartao').hidden = !area;
+  await pintar(img, area, '');
+  if (area) $('cartaoTexto').focus();
+}
+async function pintar(img, area, texto) {
+  const c = el('canvas'), g = c.getContext('2d'); c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0);
+  if (texto) {
+    const fam = { mansalva: 'Mansalva', caveat: 'Caveat', patrick: 'Patrick Hand' }[document.body.dataset.letra], k = c.width / area.L;
+    await document.fonts.load(`500 40px "${fam}"`);
+    g.scale(k, k); g.fillStyle = area.c; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let linhas, t = area.t;
+    for (; t >= 14; t -= 2) {                          // diminui a letra até caber
+      g.font = `500 ${t}px "${fam}"`; linhas = [''];
+      for (const p of texto.split(/\s+/)) {
+        const junto = linhas.at(-1) ? `${linhas.at(-1)} ${p}` : p;
+        if (g.measureText(junto).width <= area.w || !linhas.at(-1)) linhas[linhas.length - 1] = junto; else linhas.push(p);
+      }
+      if (linhas.length * t * 1.12 <= area.h && linhas.every((l) => g.measureText(l).width <= area.w)) break;
+    }
+    linhas.forEach((l, i) => g.fillText(l, area.x + area.w / 2, area.y + area.h / 2 + (i - (linhas.length - 1) / 2) * t * 1.12, area.w));
+  }
+  imagemNova = c.toDataURL('image/png'); previa(imagemNova);
+}
+$('cartaoTexto').oninput = tentar(async () => { const c = cartaoAtual; if (c) await pintar(c.img, c.area, $('cartaoTexto').value.trim()); });
+$('cartaoTexto').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('fEditor').elements.texto.focus(); } };
+$('verAlbum').onclick = () => {
+  for (const [id, lista] of [['albCartoes', CARTOES], ['albFiguras', FIGURAS]]) if (!$(id).children.length) for (const f of lista) {
+    const b = el('button'), i = el('img'); b.type = 'button'; i.loading = 'lazy'; i.src = `arte/album/${f[0]}.webp`; i.alt = '';
+    b.append(i, el('span', '', f[1])); b.onclick = tentar(() => usarFigura(f)); $(id).append(b);
+  }
+  $('album').showModal(); $('album').scrollTop = 0;
+};
 function recebeu(arq) {
   if (!eu || eu.visita || !arq) return false;
   if (!$('editor').open) { abrir(null); if (!$('editor').open) return false; }
@@ -310,7 +462,7 @@ addEventListener('paste', (e) => {
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); recebeu([...e.dataTransfer.files].find((f) => f.type.startsWith('image/'))); });
 $('arquivo').onchange = (e) => e.target.files[0] && usarImagem(e.target.files[0]);
-$('tirar').onclick = () => { imagemNova = ''; tirar = true; $('arquivo').value = ''; previa(''); $('tirar').hidden = true; };
+$('tirar').onclick = () => { cartaoAtual = null; imagemNova = ''; tirar = true; $('arquivo').value = ''; previa(''); $('tirar').hidden = true; };
 $('editor').addEventListener('close', () => { if (aberto) desenhar(); });
 $('cancelar').onclick = () => $('editor').close();
 $('fEditor').elements.texto.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !$('salvar').disabled) { e.preventDefault(); $('fEditor').requestSubmit(); } };
@@ -342,7 +494,7 @@ $('expJson').onclick = tentar(async () => {
   for (const x of vivas()) {
     let imagem = null;
     if (x.temImagem) { const r = await fetch(urlImg(x)); if (!r.ok) throw new Error('Não consegui ler uma imagem. Nada foi exportado.'); imagem = await lerUrl(await r.blob()); }
-    out.entradas.push({ data: x.data, texto: x.texto, imagem, angulo: x.temImagem ? jeito(x) : null });
+    out.entradas.push({ data: x.data, texto: x.texto, imagem, angulo: x.temImagem ? jeito(x) : null, arranjo: x.arranjo });
   }
   baixar(`diario-${agora().slice(0, 10)}.json`, JSON.stringify(out), 'application/json');
 });
@@ -357,7 +509,7 @@ $('impArq').onchange = tentar(async (e) => {
   if (j.app !== 'diario-vitorias' || !Array.isArray(j.entradas)) throw new Error('Este arquivo não é uma exportação do diário.');
   let novas = 0, falhas = 0;
   for (const x of j.entradas) {
-    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '', angulo: x.angulo ?? null }); if (!r.repetida) novas++; } catch { falhas++; }
+    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '', angulo: x.angulo ?? null, arranjo: x.arranjo ?? null }); if (!r.repetida) novas++; } catch { falhas++; }
   }
   await carregar(); avisar(`${novas} entradas importadas` + (falhas ? `, ${falhas} falharam.` : '.'));
 });
@@ -376,14 +528,15 @@ $('verLixo').onclick = () => $('lixeira').showModal();
 for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => b.closest('dialog').close();
 for (const id of ['busca', 'de', 'ate', 'tipo']) $(id).oninput = listar;
 $('capa').onclick = () => { if (!eu) return $('fLogin')?.elements.usuario.focus(); cartao(null); abrirLivro(true); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberto && !document.querySelector('dialog[open]')) abrirLivro(false); });
-$('mesa').addEventListener('click', (e) => { if (aberto && (e.target === $('mesa') || e.target === $('palco') || e.target === $('cena'))) abrirLivro(false); });
+addEventListener('keydown', (e) => { if (!aberto || document.querySelector('dialog[open]')) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && escolhido) { e.preventDefault(); tirarDesenho(); }
+  if (e.key === 'Escape') { if (escolhido) escolher(null); else if (!$('bandeja').hidden) abrirBandeja(false); else abrirLivro(false); } });
+$('mesa').addEventListener('click', (e) => { if (arrastou) return; if (escolhido) return escolher(null); if (aberto && (e.target === $('mesa') || e.target === $('palco') || e.target === $('cena'))) abrirLivro(false); });
 $('olaAbrir').onclick = () => { try { localStorage.setItem('ola-' + eu.usuario, '1'); } catch {} $('capa').click(); };
 addEventListener('keydown', (e) => {
   if (!eu || !aberto || document.querySelector('dialog[open]')) return;
   if (e.key === 'ArrowLeft') virar(-1); if (e.key === 'ArrowRight') virar(1);
 });
-let toque = null;
 $('palco').addEventListener('pointerdown', (e) => { toque = e.clientX; });
 $('palco').addEventListener('pointerup', (e) => { if (toque !== null && aberto && Math.abs(e.clientX - toque) > 60) virar(e.clientX < toque ? 1 : -1); toque = null; });
 addEventListener('resize', () => { if (eu) { desenhar(); ajustarCena(); } });
