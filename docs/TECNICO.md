@@ -1,6 +1,13 @@
 # Guia técnico
 
-Para instalar, publicar, entender e evoluir o código.
+Para instalar, publicar, entender e evoluir o código. Vale para a versão 1.4.0.
+
+**Neste guia**
+
+- Colocar no ar: [Onde fica cada coisa](#onde-fica-cada-coisa) · [Instalar](#instalar) · [Publicar uma mudança](#publicar-uma-mudança)
+- Referência: [API](#api) · [Banco](#banco) · [Arquivo de cópia](#arquivo-de-cópia) · [Regras que não podem se perder](#regras-que-não-podem-se-perder)
+- Como funciona: [Dobra da página](#como-a-página-dobra) · [Papel antigo](#papel-antigo) · [Arranjo](#arranjo-da-página) · [Fitinhas](#fitinhas) · [Retrospectiva](#retrospectiva)
+- Mexer no código: [Testar no computador](#testar-no-computador) · [Acrescentar sem estranhar](#acrescentar-sem-estranhar)
 
 ## Onde fica cada coisa
 
@@ -66,9 +73,12 @@ Se a aplicação não usa autorização no Aut2x, tudo é permitido a quem entra
 1. Se mudou `app.js` ou `estilo.css`, aumente o `?v=` deles (vale também para `album.js` e `retro.js`) em `index.php`. Sem isso, o navegador pode usar a versão antiga.
 2. Anote no `CHANGELOG.md`.
 3. Envie para a branch `main`.
-4. Na Hostinger, em **Avançado → Git**, faça o deploy do repositório `diario`.
+4. Na Hostinger, em **Advanced → Git** (Avançado → Git), faça o deploy do repositório `diario`, branch `main`, pasta `diario`. O envio ao GitHub sozinho não atualiza o site.
+5. Confira: o código-fonte de `rsevero.com/diario` deve mostrar os `?v=` novos, e `api.php?acao=visita` deve responder `"ok":true`.
 
 O deploy não toca em `diario-privado`, então as páginas e a chave continuam lá. Não edite arquivos direto no servidor: o próximo deploy desfaz.
+
+**Voltar atrás:** desfaça o commit com `git revert`, envie e faça o deploy de novo. As colunas novas do banco podem ficar: o código anterior as ignora.
 
 ## API
 
@@ -78,26 +88,94 @@ Tudo em `api.php?acao=...`, com resposta em JSON. As ações por POST exigem o c
 |---|---|---|
 | `visita` | qualquer pessoa: ajustes e páginas liberadas do dono | GET |
 | `imagem_visita&id=` | qualquer pessoa: foto de página liberada | GET |
-| `sessao` | qualquer pessoa: CSRF e, se houver login, ajustes e permissões | GET |
+| `sessao` | qualquer pessoa: CSRF e, se houver login, ajustes, nomes das fitinhas e permissões | GET |
 | `entrar` | qualquer pessoa: `usuario`, `senha` | POST |
-| `listar`, `imagem&id=` | logado | GET |
-| `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica`, `angulo`, `fitas` | POST |
-| `fitas` | logado: `nomes`, um por cor | POST |
-| `arranjar` | logado: `id`, `arranjo` | POST |
-| `excluir`, `restaurar`, `apagar`, `esvaziar`, `limpar_exemplos` | logado | POST |
-| `importar`, `ajustes`, `sair` | logado | POST |
+| `listar`, `imagem&id=` | `registros.ver` | GET |
+| `criar` | `registros.criar`: `data`, `texto`, `imagem`, `publica`, `angulo`, `arranjo`, `fitas` | POST |
+| `atualizar` | `registros.editar`: `id`, `data`, `texto`, `imagem`, `tirarImagem`, `publica`, `angulo`, `fitas` | POST |
+| `arranjar` | `registros.editar`: `id`, `arranjo` | POST |
+| `fitas` | `registros.editar`: `nomes`, um por cor | POST |
+| `ajustes` | `registros.editar`: `titulo`, `capa`, `letra` | POST |
+| `excluir`, `restaurar`, `apagar` | `registros.excluir`: `id` | POST |
+| `esvaziar`, `limpar_exemplos` | `registros.excluir` | POST |
+| `importar` | `dados.importar`: os campos de `criar`; ignora `publica` | POST |
+| `sair` | logado | POST |
+
+Formatos:
+
+- `data`: `2026-12-30T21:35`, no horário de São Paulo.
+- `imagem`: data URL em PNG, JPG, WEBP ou GIF, com até 6 MB.
+- `fitas`: lista de cores, como `["azul", "laranja"]`. Cor desconhecida é descartada. Em `atualizar`, se o campo não vier, as fitas ficam como estão.
+- `nomes`: `{"azul": "trabalho", "roxa": ""}`, com até 16 caracteres cada. A cor que não vier fica sem nome, ou seja, fora de uso.
+
+Toda resposta traz `ok`. Em erro, `mensagem` já vem em português, pronta para a tela.
+
+| Código | Quando |
+|---|---|
+| 400 | dado inválido |
+| 401 | sem login, ou usuário e senha errados |
+| 403 | sem permissão, ou `X-CSRF` vencido |
+| 404 | registro ou imagem que não existe ou é de outro usuário |
+| 405 | ação de POST chamada por GET |
+| 429 | tentativas demais no Aut2x |
+| 500, 502 | erro interno; Aut2x fora do ar ou mal configurado |
 
 ## Banco
 
-- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `arranjo` (JSON), `fitas` (cores separadas por vírgula), `atualizado_em`
-- **usuarios**: `usuario`, `titulo`, `capa`, `letra`, `fitas` (JSON cor → nome; nulo = nomes de fábrica)
+SQLite, em `diario-privado/dados/diario.sqlite`.
+
+**entradas**
+
+| Coluna | Conteúdo |
+|---|---|
+| `id`, `usuario` | número da lembrança e dono |
+| `data` | `AAAA-MM-DDTHH:MM` |
+| `texto` | até 2.000 caracteres |
+| `imagem` | nome do arquivo em `dados/img`; nulo = sem foto |
+| `angulo` | de -25 a 25; nulo = o caderno escolhe pelo `id` |
+| `arranjo` | JSON com posições e desenhos ([formato](#arranjo-da-página)) |
+| `fitas` | cores separadas por vírgula, como `azul,laranja`; nulo = nenhuma |
+| `publica` | 1 = visitas veem |
+| `exemplo` | 1 = página de exemplo ainda não editada |
+| `excluido_em` | preenchido = está na lixeira |
+| `atualizado_em` | última mudança |
+
+**usuarios**
+
+| Coluna | Conteúdo |
+|---|---|
+| `usuario` | nome no Aut2x, em minúsculas |
+| `titulo`, `capa`, `letra` | aparência do caderno |
+| `fitas` | JSON cor → nome; nulo = nomes de fábrica |
 
 Tabelas e colunas novas são criadas no próprio `api.php`, na primeira visita depois do deploy. Para acrescentar uma coluna, siga o exemplo de `publica`: confira em `PRAGMA table_info` e só então use `ALTER TABLE`.
+
+## Arquivo de cópia
+
+`guardar uma cópia` gera, no navegador:
+
+```json
+{
+  "app": "diario-vitorias",
+  "versao": 1,
+  "fitas": {"vinho": "família", "azul": "trabalho"},
+  "entradas": [
+    {"data": "2026-12-30T21:35", "texto": "...", "imagem": "data:image/png;base64,...",
+     "angulo": -6, "arranjo": null, "fitas": ["azul"]}
+  ]
+}
+```
+
+- `imagem` e `angulo` são nulos quando não há foto.
+- Cópias feitas antes da 1.4.0 não têm `fitas` e continuam valendo.
+- A importação envia uma lembrança por vez. É repetida, e portanto pulada, a que tem a mesma data, o mesmo texto e a mesma situação de foto (com ou sem).
+- Os nomes das fitas só são trazidos se o usuário nunca mudou os seus (`fitasDeFabrica`, em `sessao`).
 
 ## Regras que não podem se perder
 
 - Página nova, importada ou restaurada é **privada**.
 - O filtro das visitas fica no servidor (`publica=1` e fora da lixeira). O navegador nunca recebe o que não pode mostrar.
+- `visita` monta a resposta campo a campo. Campo novo não sai para as visitas por acidente, e fitinhas não saem nunca: o nome pode ser íntimo.
 - Toda ação de usuário logado confere sessão, permissão e dono do registro.
 - Fotos são redesenhadas no servidor pelo GD e servidas por `api.php`, nunca por link direto.
 - A senha vai ao Aut2x e não é guardada.
@@ -129,11 +207,38 @@ Linhas, manchas, sombra da lombada e borda irregular estão nas imagens `arte/pa
 
 ## Fitinhas
 
-As cores são fixas (`FITAS`, em `api.php`; `--f`, em `estilo.css`) e o usuário só muda os nomes. A lembrança guarda a cor, nunca o nome. `visita` não envia fitas nem nomes, porque o nome pode ser íntimo. No `app.js`, `folhas()` é o que o caderno mostra (com o filtro) e `vivas()` é tudo fora da lixeira.
+São seis cores fixas, e o usuário só muda os nomes. A lembrança guarda a **cor**, nunca o nome, por isso trocar um nome não mexe nas lembranças.
+
+| Onde | O que há |
+|---|---|
+| `api.php` | `FITAS` (cores e nomes de fábrica), `fitas_validas()`, `nomes_fitas()` e a ação `fitas` |
+| `app.js` | `nomesFitas()` (só as que têm nome), `temFita()`, `abasFitas()` (as fitas embaixo do caderno) |
+| `estilo.css` | a cor de cada uma, em `--f`, na seção "fitinhas" |
+
+**O filtro.** `filtro` guarda a cor aberta, ou vazio. `vivas()` devolve tudo o que está fora da lixeira; `folhas()` devolve o que o caderno mostra, já com o filtro. Use `folhas()` para o que depende das páginas e `vivas()` para busca, cópia e retrospectiva. Se o assunto aberto fica vazio, `desenhar()` desfaz o filtro.
+
+**Fita sem nome.** Some da tela, mas o editor a reenvia ao guardar, para a marca não se perder.
+
+**Cor nova:** acrescente em `FITAS`, no `api.php`, e a classe com `--f`, no `estilo.css`. Quem já trocou nomes recebe a cor nova sem nome. As três primeiras ficam embaixo da página esquerda e as demais, da direita.
 
 ## Retrospectiva
 
-Tudo acontece no navegador. `retro.js` usa o mesmo `recorte()` do caderno, no modo `fixo`, dentro de folhas A4 ampliadas por `--k`. O PDF sai por `window.print()`, com as regras de `@media print`: não há biblioteca de PDF. Se mudar o desenho da página, confira também o PDF.
+Tudo acontece no navegador, em `retro.js`. Não há biblioteca de PDF, e nenhum dado passa por outro servidor.
+
+1. `doPeriodo()` filtra `vivas()` pelas datas, com as duas pontas incluídas, e pela fita.
+2. `capaRetro()` e `resumo()` criam as duas primeiras folhas.
+3. Cada lembrança vira um `recorte(x, linha, true)`, o mesmo do caderno em modo **fixo**: sem clique, sem arrastar, sem "visitas veem" e com o ano na data.
+4. `cortado()` compara a altura do texto com e sem o limite de linhas. Se o caderno cortaria, `esticar()` põe a lembrança em uma página inteira, volta foto e texto para o centro e diminui a letra, de 26 até 9 pixels, até caber.
+5. As imagens são esperadas com `decode()`. Se alguma falha, a montagem para e avisa, em vez de gerar um PDF incompleto.
+6. `salvar em PDF` troca o título da página, que vira o nome do arquivo, e chama `window.print()`.
+
+**Medidas.** A página do caderno tem 440 pixels de largura, e a folha A4, 210 mm (793,7 pixels). A ampliação é `--k: 1.804`. Em tela estreita, a prévia usa `.82`, e a impressão volta para `1.804`.
+
+**Impressão.** Em `estilo.css`, `@page` pede A4 sem margem e `@media print` esconde tudo menos `#retro`. `print-color-adjust: exact` pede ao navegador que imprima o fundo de papel.
+
+**Permissão.** O botão depende de `dados.exportar`, mas isso só o desabilita: quem pode ver as lembranças já as recebeu no navegador.
+
+**Limite.** Todas as folhas ficam na memória do navegador. O teste com cerca de 250 lembranças, quase todas só de texto, montou 132 folhas em menos de um segundo. Um período com muitas fotos pesa mais; se travar, divida em dois.
 
 ## Testar no computador
 
@@ -156,7 +261,16 @@ DIARIO_PRIVADO=$PWD/teste/privado php -S 127.0.0.1:8800 -t diario
 
 Abra `http://127.0.0.1:8800/entrar.php`. O servidor do PHP não lê o `.htaccess`, por isso o `.php` no fim.
 
-Antes de publicar, confira: visita sem páginas liberadas; liberar e esconder uma página; foto privada por `imagem_visita` responde 404; virar pelos dois cantos no computador e no celular; lixeira; cópia e importação.
+Antes de publicar, confira no computador e no celular:
+
+- [ ] visita sem páginas liberadas; liberar e esconder uma página
+- [ ] foto privada por `imagem_visita` responde 404
+- [ ] a resposta de `visita` não contém `fitas`
+- [ ] virar pelos dois cantos, também com um assunto aberto
+- [ ] marcar, filtrar, e mandar para a lixeira a última lembrança de um assunto
+- [ ] deixar uma fita sem nome, guardar a lembrança e dar o nome de volta
+- [ ] retrospectiva com foto, texto comprido e número ímpar de lembranças; abrir o PDF
+- [ ] cópia e importação em outro usuário; importar de novo não duplica
 
 ## Acrescentar sem estranhar
 
@@ -164,6 +278,7 @@ Antes de publicar, confira: visita sem páginas liberadas; liberar e esconder um
 - **Figura nova:** imagem `.webp` em `arte/album/` (720 × 510) e uma linha em `FIGURAS`, no `album.js`.
 - **Cartão novo:** o mesmo, em `CARTOES`, com a área do texto.
 - **Desenho novo:** `.webp` com fundo transparente em `arte/desenhos/` e o nome em `DESENHOS`. Use só letras minúsculas e hífen.
+- **Cor de fitinha:** veja [Fitinhas](#fitinhas).
 - **Letra nova:** arquivo em `fontes/`; o nome em `api.php`; `@font-face` e `data-letra` em `estilo.css`; a opção em `index.php`.
-- **Campo novo na página:** coluna no banco, `publico()`, `criar` e `atualizar` em `api.php`; o editor em `index.php` e `app.js`. Só inclua em `visita` se for mesmo para todos verem.
+- **Campo novo na página:** coluna no banco, `publico()`, `criar` e `atualizar` em `api.php`; o editor em `index.php` e `app.js`. Inclua também na cópia (`expJson` e `impArq`, em `app.js`, e `importar`, na API). Só inclua em `visita` se for mesmo para todos verem.
 - **Jeito de ser:** é um caderno pessoal. Sem menus, sem marca, e o que não for escrever ou ler fica no botão Aa.

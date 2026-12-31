@@ -7,12 +7,17 @@ Um caderno pessoal para guardar bons momentos: uma frase, uma foto, um print. Fi
 - Caderno que abre, com páginas que se viram puxando o canto.
 - Álbum de figuras, cartões para escrever e desenhos para colar.
 - Foto, texto e desenhos arrumados na página com o mouse.
-- Fitinhas coloridas por assunto e retrospectiva em PDF do período escolhido.
+- Fitinhas coloridas: marque as lembranças e abra só um assunto.
+- Retrospectiva em PDF, em folhas A4, do período que você escolher.
 - Papel antigo, com bordas irregulares.
 - Texto e fotos tortas, presas com fita, busca, lixeira e cópia de segurança.
 - **Toda página nasce privada.** Visitas veem só as que o dono libera, uma a uma, sem nenhum sinal de login.
 - Login pelo [Aut2x](https://github.com/roberto-severo/aut2x).
 - PHP 8 e SQLite, sem framework e sem etapa de build.
+
+| Fitinhas por assunto | Retrospectiva em PDF |
+|---|---|
+| ![Caderno só com as lembranças de trabalho](docs/img/fitinhas.jpg) | ![Capa, resumo e páginas em A4](docs/img/retrospectiva.jpg) |
 
 ## Documentação
 

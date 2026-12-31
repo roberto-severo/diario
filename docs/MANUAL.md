@@ -1,5 +1,15 @@
 # Manual do usuário
 
+Vale para a versão 1.4.0. O que mudou em cada versão está no [histórico](../CHANGELOG.md).
+
+**Neste manual**
+
+- Começar: [Dois endereços](#dois-endereços) · [Abrir e folhear](#abrir-e-folhear) · [Escrever uma lembrança](#escrever-uma-lembrança)
+- Enfeitar: [Colar a foto torta](#colar-a-foto-torta) · [Usar o álbum](#usar-o-álbum) · [Colar desenhos](#colar-desenhos) · [Arrumar a página](#arrumar-a-página-com-o-mouse)
+- Organizar: [Marcar com fitinhas](#marcar-com-fitinhas) · [Procurar](#procurar) · [Mudar ou arrancar](#mudar-ou-arrancar)
+- Compartilhar: [Fazer uma retrospectiva](#fazer-uma-retrospectiva) · [Mostrar para visitas](#mostrar-para-visitas)
+- Cuidar: [O botão Aa](#o-botão-aa) · [Guardar uma cópia](#guardar-uma-cópia) · [Se algo der errado](#se-algo-der-errado)
+
 ## Dois endereços
 
 | Endereço | Quem usa | O que aparece |
@@ -57,7 +67,7 @@ O que você escreve no cartão vira parte da imagem. Depois de guardar, para cor
 ## Colar desenhos
 
 1. Clique na aba **verde com a estrela**, ao lado do caderno.
-2. **Arraste** um desenho para a página. Só clicar também cola. Para ver os outros, role a bandeja para o lado.
+2. **Arraste** um desenho para a página. Só clicar também cola. Para ver os outros, role a bandeja para o lado: com a roda do mouse, com dois dedos no trackpad ou deslizando no celular. A borda esmaecida mostra que há mais daquele lado.
 3. Clique em **pronto**.
 
 Clique em um desenho já colado para mexer nele:
@@ -77,33 +87,114 @@ Clicar sem arrastar continua abrindo a lembrança.
 
 ## Marcar com fitinhas
 
-As fitinhas separam as lembranças por assunto. São seis cores: família, trabalho, corrida, viagens, amigos e saúde.
+As fitinhas separam as lembranças por assunto. São seis cores, que já vêm com nome:
 
-- **Marcar:** na tela da lembrança, clique nas fitas que combinam com ela e em **guardar**. Pode usar mais de uma.
-- **Abrir só um assunto:** com o caderno aberto, clique na fita que sai por baixo dele. Clique de novo para ver tudo.
-- **Trocar os nomes:** **Aa → fitinhas**. A cor sem nome deixa de aparecer, mas continua guardada nas lembranças.
+| Cor | Nome inicial |
+|---|---|
+| vinho | família |
+| azul | trabalho |
+| laranja | corrida |
+| verde | viagens |
+| amarela | amigos |
+| roxa | saúde |
 
-Com um assunto aberto, a lembrança nova já vem marcada com ele. Visitas não veem as fitinhas nem os nomes.
+### Marcar uma lembrança
+
+1. Clique na lembrança, ou crie uma nova.
+2. Clique nas fitas que combinam com ela. A fita escolhida fica preenchida; clique de novo para tirar. Pode usar mais de uma.
+3. Clique em **guardar**.
+
+A fita aparece no alto da lembrança, à direita.
+
+![Fitinhas na tela da lembrança](img/editor.jpg)
+
+### Abrir só um assunto
+
+Com o caderno aberto, as fitas já usadas saem por baixo dele.
+
+1. Clique em uma fita. O caderno passa a mostrar só as lembranças dela, desde a primeira página.
+2. Para ver outro assunto, clique em outra fita.
+3. Para ver tudo de novo, clique na mesma fita. O caderno volta para a página em que você estava.
 
 ![Só as lembranças de trabalho](img/fitinhas.jpg)
 
-## Fazer uma retrospectiva
+Com um assunto aberto, a lembrança nova já vem marcada com ele. Se você tirar a marca, ao guardar o caderno volta a mostrar tudo, para que ela não suma da sua vista.
 
-1. Clique em **Aa → retrospectiva**.
-2. Escolha as datas **de** e **até**, ou use **este mês**, **este ano**, **12 meses** ou **tudo**.
-3. Se quiser, mude o título ou escolha um só assunto.
-4. Clique em **montar** e confira as páginas.
-5. Clique em **salvar em PDF** e, na janela de impressão, escolha **Salvar como PDF**. Para imprimir no papel, escolha a impressora.
+### Trocar os nomes
 
-Se o papel não aparecer como A4 sem margens, ajuste isso na mesma janela. Um texto comprido, que o caderno corta, ganha uma página inteira. Entram também as páginas privadas; as que estão na lixeira ficam de fora.
+1. Clique em **Aa → fitinhas**.
+2. Escreva o nome de cada cor, com até 16 letras.
+3. Deixe em branco a cor que não quiser usar.
+4. Clique em **guardar**.
 
-![Folhas da retrospectiva](img/retrospectiva.jpg)
+![Nomes das fitinhas](img/fitinhas-nomes.jpg)
+
+O nome muda em todas as lembranças de uma vez, porque cada uma guarda a cor. A cor sem nome some do caderno, mas a marca não se perde: dê um nome a ela e as lembranças voltam a aparecer.
+
+**Visitas não veem** as fitas nem os nomes.
+
+## Procurar
+
+Clique em **Aa → procurar**. Dá para combinar:
+
+- uma **palavra**, sem se preocupar com acentos nem maiúsculas;
+- um **período**, com data inicial, final ou as duas;
+- o **tipo**: tudo, só texto ou com foto;
+- uma **fitinha**.
+
+As mais novas vêm primeiro. **Ver** abre a página e a lembrança.
 
 ## Mudar ou arrancar
 
-Clique na lembrança. Ali você muda texto, data e foto. **Arrancar a página** manda para a lixeira.
+Clique na lembrança. Ali você muda texto, data, foto e fitinhas. **Arrancar a página** manda para a lixeira.
 
-![Editar uma lembrança](img/editor.jpg)
+Em **Aa → lixeira**, **colar de volta** recupera a página com as fitinhas e os desenhos, e **jogar fora** apaga de vez.
+
+## Fazer uma retrospectiva
+
+A retrospectiva junta as lembranças de um período em folhas A4 com cara de caderno, para salvar em PDF, imprimir ou dar de presente. Só você, logado, vê essa opção.
+
+1. Clique em **Aa → retrospectiva**.
+2. Escolha as datas **de** e **até**. As duas entram na conta.
+3. Se quiser, mude o **título** da capa ou escolha um só **assunto**.
+4. Veja quantas lembranças entram e clique em **montar**.
+5. Confira as páginas na tela.
+6. Clique em **salvar em PDF** e siga a tabela mais abaixo.
+
+![Escolher o período](img/retro-periodo.jpg)
+
+| Atalho | Período |
+|---|---|
+| este mês | do dia 1º até hoje |
+| este ano | de 1º de janeiro até hoje |
+| 12 meses | os últimos doze meses, até hoje |
+| tudo | da primeira à última lembrança |
+
+### O que vem nas folhas
+
+- **Capa:** a cor e a letra do seu caderno, o título e o período.
+- **Resumo:** total de lembranças, quantas têm foto e quantas há em cada fitinha. Uma lembrança com duas fitas conta nas duas.
+- **Lembranças:** da mais antiga para a mais nova, duas por página, com foto torta, desenhos e fitinhas.
+- **Texto comprido:** o que o caderno corta ganha uma página só dele, com o texto inteiro.
+
+![Capa, resumo e páginas](img/retrospectiva.jpg)
+
+> A retrospectiva inclui as páginas **privadas** do período. Confira todas antes de dar o PDF a alguém. O que está na lixeira não entra.
+
+### Salvar ou imprimir
+
+O botão abre a janela de impressão do navegador. Os nomes abaixo estão em inglês, com o português entre parênteses.
+
+| Onde | O que fazer |
+|---|---|
+| Chrome ou Edge | em **Destination** (Destino), escolha **Save as PDF** (Salvar como PDF) |
+| Safari no Mac | no menu **PDF**, escolha **Save as PDF** (Salvar como PDF) |
+| iPhone ou iPad | na tela de impressão, toque em compartilhar e em **Save to Files** (Salvar em Arquivos) |
+| Papel | escolha a impressora em vez do PDF |
+
+Confira na mesma janela: papel **A4**, margens **None** (Nenhuma) e escala **100%**. A maioria das impressoras deixa uma borda branca no papel; no PDF ela não aparece.
+
+O arquivo sai com o título e as datas no nome, quando o navegador permite. O PDF foi testado no Chrome; no Safari, nada muda no uso, mas confira o tamanho do papel e as margens.
 
 ## Mostrar para visitas
 
@@ -114,7 +205,7 @@ Clique na lembrança. Ali você muda texto, data e foto. **Arrancar a página** 
 A página passa a ter um pontinho verde com "visitas veem". Para esconder, desmarque e guarde.
 
 - Toda página nova é privada.
-- Visitas veem o texto, a foto e o dia. Não veem a hora, o seu usuário, a busca nem a lixeira, e não podem mudar nada.
+- Visitas veem o texto, a foto, os desenhos e o dia. Não veem a hora, as fitinhas, o seu usuário, a busca, a retrospectiva nem a lixeira, e não podem mudar nada.
 - O nome, a capa e a letra do caderno aparecem para todos.
 - Página arrancada sai do ar na hora. Se voltar da lixeira, volta **privada**.
 - **Aa → ver como visita** mostra exatamente o que os outros veem. Para sair da prévia, clique em **voltar ao meu caderno**, no alto da tela. Só você vê esse botão, e não precisa entrar de novo.
@@ -129,8 +220,8 @@ A página passa a ter um pontinho verde com "visitas veem". Para esconder, desma
 |---|---|
 | nome, capa, letra | muda a aparência do caderno e salva na hora |
 | procurar | busca por palavra, período, tipo e fitinha; não liga para acentos |
-| fitinhas | muda o nome de cada cor |
-| retrospectiva | monta um PDF com as lembranças de um período |
+| fitinhas | muda o nome de cada cor ([detalhes](#marcar-com-fitinhas)) |
+| retrospectiva | monta um PDF com as lembranças de um período ([detalhes](#fazer-uma-retrospectiva)) |
 | lixeira | **colar de volta** recupera; **jogar fora** apaga de vez |
 | guardar uma cópia | baixa um arquivo `.json` com textos e fotos |
 | trazer uma cópia | recoloca as páginas do `.json`, sem duplicar as que já existem |
@@ -139,7 +230,26 @@ A página passa a ter um pontinho verde com "visitas veem". Para esconder, desma
 | ver como visita | abre o caderno como os outros o veem |
 | sair | encerra a sessão neste navegador |
 
-A cópia não leva a lixeira nem a marca de "visitas veem": páginas trazidas de uma cópia chegam privadas. Guarde uma cópia de tempos em tempos.
+Um botão apagado quer dizer que o seu usuário não tem aquela permissão no Aut2x.
+
+## Guardar uma cópia
+
+**Aa → guardar uma cópia** baixa um arquivo `.json`. Faça isso de tempos em tempos e guarde o arquivo fora do computador também.
+
+| | Vai na cópia? |
+|---|---|
+| textos, datas e fotos | sim |
+| inclinação, posições e desenhos | sim |
+| fitinhas e seus nomes | sim |
+| marca "visitas veem" | não: tudo volta **privado** |
+| lixeira | não |
+| nome, capa e letra do caderno | não |
+
+**Aa → trazer uma cópia** recoloca as páginas. O que já existe no caderno não é repetido nem alterado. Os nomes das fitinhas vêm da cópia só se você ainda não tiver mudado os seus.
+
+> A cópia tem tudo o que você escreveu, inclusive o que é privado, e não tem senha. Guarde em lugar seguro.
+
+**Planilha (CSV)** é para consultar no Excel: data, texto, se tem foto e as fitinhas. Ela não serve para recuperar o caderno.
 
 ## Se algo der errado
 
@@ -151,3 +261,9 @@ A cópia não leva a lixeira nem a marca de "visitas veem": páginas trazidas de
 | Seu usuário não tem essa permissão | marque a permissão no Aut2x, saia e entre de novo |
 | A página expirou | recarregue a página |
 | Falta o arquivo diario-privado/config.php | veja a instalação no [guia técnico](TECNICO.md) |
+| O caderno mostra poucas páginas | há um assunto aberto: clique na fita destacada, embaixo do caderno |
+| Uma fita sumiu | ela ficou sem nome, ou nenhuma lembrança a usa; veja **Aa → fitinhas** |
+| "Montar" não funciona | não há lembrança no período, ou a data final vem antes da inicial |
+| O PDF saiu com borda branca ou cortado | na impressão, use papel A4, margens **None** e escala 100% |
+| O PDF saiu sem as cores do papel | na impressão, ligue **Background graphics** (Gráficos de segundo plano) |
+| Uma novidade não apareceu | recarregue a página |

@@ -4,6 +4,7 @@
 - Fitinhas coloridas: seis cores com nome à escolha, para marcar lembranças e abrir só um assunto.
 - Retrospectiva: as lembranças de um período escolhido, em folhas A4 com cara de caderno, para salvar em PDF ou imprimir.
 - A busca filtra por fitinha; a cópia e a planilha levam as fitinhas.
+- Manual e guia técnico ampliados, com sumário, tabelas da API e do banco e imagens novas.
 
 ## 1.3.1 (30/12/2026)
 - Bandeja de desenhos sem a barra de rolagem que cobria as figuras. A borda esmaecida mostra que há mais para o lado.
