@@ -8,7 +8,7 @@ Um caderno pessoal para guardar bons momentos: uma frase, uma foto, um print. Fi
 - Álbum de figuras, cartões para escrever e desenhos para colar.
 - Foto, texto e desenhos arrumados na página com o mouse.
 - Fitinhas coloridas: marque as lembranças e abra só um assunto.
-- Retrospectiva em PDF, em folhas A4, do período que você escolher.
+- Retrospectiva em PDF, em folhas A4, do período que você escolher ou de uma lembrança só.
 - Papel antigo, com bordas irregulares.
 - Texto e fotos tortas, presas com fita, busca, lixeira e cópia de segurança.
 - **Toda página nasce privada.** Visitas veem só as que o dono libera, uma a uma, sem nenhum sinal de login.

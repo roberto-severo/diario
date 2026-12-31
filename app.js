@@ -80,10 +80,10 @@ function ajustarCena() {
 // Foto colada torta: o ângulo escolhido ou, sem escolha, um que depende só do número da página.
 const jeito = (x) => x.angulo ?? Math.round(Math.sin(x.id * 2.4) * 10);
 function entortar(e, a) { e.style.setProperty('--a', `${a}deg`); e.style.setProperty('--s', (1 / (1 + Math.abs(a) / 60)).toFixed(3)); }
-// linha: 0 em cima, 1 embaixo. Se a lembrança mudou de lugar, o que foi arrastado não sai da página.
+// linha: 0 em cima, 1 embaixo, -1 sozinha na página. Se a lembrança mudou de lugar, o que foi arrastado não sai da página.
 // fixo: só para olhar (retrospectiva).
 function recorte(x, linha = 0, fixo = false) {
-  const b = el(fixo ? 'div' : 'button', `recorte r${x.id % 4}`), edita = eu.pode.editar && !fixo, meio = linha ? 459 : 167;
+  const b = el(fixo ? 'div' : 'button', `recorte r${x.id % 4}`), edita = eu.pode.editar && !fixo, meio = linha < 0 ? 311 : linha ? 459 : 167;
   const cabe = ([px, py]) => [px, Math.min(Math.max(py, 24 - meio), 596 - meio)];
   if (!fixo) b.type = 'button'; b.dataset.id = x.id; if (x.id === recem) b.classList.add('colando');
   if (x.temImagem) {
@@ -419,6 +419,9 @@ const sorteio = () => (Math.random() < .5 ? -1 : 1) * (4 + Math.floor(Math.rando
 function girar(a) { $('fEditor').elements.angulo.value = a; entortar($('previa'), a); }
 $('fEditor').elements.angulo.oninput = (e) => entortar($('previa'), +e.target.value);
 $('jogar').onclick = () => girar(sorteio());
+// Para saber se há mudança ainda não guardada na tela da lembrança.
+let comoAbriu = '';
+const retratoEd = () => JSON.stringify([[...new FormData($('fEditor'))].filter(([, v]) => typeof v === 'string'), imagemNova.length, tirar]);
 function abrir(x) {
   if (!x && !eu.pode.criar) return avisar('Seu usuário não pode criar entradas.');
   editando = x; imagemNova = ''; tirar = false; cartaoAtual = null;
@@ -435,8 +438,8 @@ function abrir(x) {
   $('edTitulo').textContent = x ? 'uma lembrança' : 'o que foi bom?';
   for (const c of [f.elements.data, f.elements.texto, f.elements.publica, f.elements.angulo, $('jogar'), $('verAlbum'), $('arquivo'), $('salvar')]) c.disabled = !pode;
   $('tirar').hidden = !(pode && x && x.temImagem);
-  $('excluir').hidden = !(x && eu.pode.excluir);
-  $('erroEd').textContent = '';
+  $('excluir').hidden = !(x && eu.pode.excluir); $('umPdf').hidden = !(x && eu.pode.exportar);
+  $('erroEd').textContent = ''; comoAbriu = retratoEd();
   $('editor').showModal();
 }
 // Reduz no navegador antes de enviar.

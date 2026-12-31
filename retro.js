@@ -56,32 +56,49 @@ const cortado = (r) => [...r.querySelectorAll('.t')].some((t) => {
   const antes = t.offsetHeight; t.style.webkitLineClamp = 'none';
   const inteiro = t.offsetHeight; t.style.webkitLineClamp = ''; return inteiro > antes + 2;
 });
+const imagens = async (p) => {
+  const r = await Promise.allSettled([...p.querySelectorAll('img')].map((i) => i.decode()));
+  if (r.some((x) => x.status === 'rejected')) throw new Error('Uma imagem não abriu. Tente montar de novo.');
+};
+// Mostra as folhas que encher() criar; se algo falhar, fecha tudo e avisa.
+async function montarFolhas(nome, encher) {
+  try {
+    $('retroFolhas').replaceChildren(); $('retro').hidden = false; $('retro').dataset.nome = nome;
+    await document.fonts.ready; await encher(); await imagens($('retroFolhas'));
+    fecharTudo(); $('retro').scrollTop = 0; document.body.classList.add('com-retro'); $('retroPdf').focus();
+  } catch (err) { fecharRetro(); throw err; }
+}
 $('fRetro').onsubmit = tentar(async (e) => {
   e.preventDefault();
   const f = e.target.elements, lista = doPeriodo(); if (!lista.length || f.de.value > f.ate.value) return;
   const titulo = f.titulo.value.trim() || eu.ajustes.titulo, periodo = `${dia(f.de.value)} a ${dia(f.ate.value)}`;
   $('montar').disabled = true; $('retroTotal').textContent = 'montando...';
   try {
-    $('retroFolhas').replaceChildren(); $('retro').hidden = false; $('retro').dataset.nome = `${titulo} - ${f.de.value} a ${f.ate.value}`;
-    capaRetro(titulo, periodo); resumo(lista, periodo);
-    const imagens = async (p) => {
-      const r = await Promise.allSettled([...p.querySelectorAll('img')].map((i) => i.decode()));
-      if (r.some((x) => x.status === 'rejected')) throw new Error('Uma imagem não abriu. Tente montar de novo.');
-    };
-    await document.fonts.ready;
-    let p = null, n = 0;
-    const nova = () => { const q = folha(`pagina ${n++ % 2 ? 'dir' : 'esq'}`); q.append(el('span', 'numero', n)); return q; };
-    for (const x of lista) {
-      const cheia = !p || p.querySelectorAll('.recorte').length === 2; if (cheia) p = nova();
-      const r = recorte(x, cheia ? 0 : 1, true); p.insertBefore(r, p.lastChild); await imagens(r);
-      if (!cortado(r)) continue;
-      r.remove(); if (!cheia) p = nova();
-      p.insertBefore(r, p.lastChild); esticar(p); p = null;
-    }
-    await imagens($('retroFolhas'));
-    $('periodo').close(); $('painel').close(); $('retro').scrollTop = 0; document.body.classList.add('com-retro'); $('retroPdf').focus();
-  } catch (err) { fecharRetro(); throw err; } finally { contarPeriodo(); }
+    await montarFolhas(`${titulo} - ${f.de.value} a ${f.ate.value}`, async () => {
+      capaRetro(titulo, periodo); resumo(lista, periodo);
+      let p = null, n = 0;
+      const nova = () => { const q = folha(`pagina ${n++ % 2 ? 'dir' : 'esq'}`); q.append(el('span', 'numero', n)); return q; };
+      for (const x of lista) {
+        const cheia = !p || p.querySelectorAll('.recorte').length === 2; if (cheia) p = nova();
+        const r = recorte(x, cheia ? 0 : 1, true); p.insertBefore(r, p.lastChild); await imagens(r);
+        if (!cortado(r)) continue;
+        r.remove(); if (!cheia) p = nova();
+        p.insertBefore(r, p.lastChild); esticar(p); p = null;
+      }
+    });
+  } finally { contarPeriodo(); }
 });
+// Uma lembrança só: uma folha, sem capa nem resumo. Vale o que está guardado, não o que está sendo digitado.
+$('umPdf').onclick = async () => {
+  if (retratoEd() !== comoAbriu) { $('erroEd').textContent = 'guarde as mudanças antes de salvar em PDF.'; return; }
+  const x = editando;
+  try {
+    await montarFolhas(`${eu.ajustes.titulo} - ${x.data.slice(0, 10)}`, async () => {
+      const p = folha('pagina dir sozinha'), r = recorte(x, -1, true); p.append(r); await imagens(r);
+      if (cortado(r)) esticar(p);
+    });
+  } catch (err) { $('erroEd').textContent = err.message; }
+};
 function fecharRetro() { $('retro').hidden = true; $('retroFolhas').replaceChildren(); document.body.classList.remove('com-retro'); }
 $('retroFecha').onclick = fecharRetro;
 $('retroPdf').onclick = () => {

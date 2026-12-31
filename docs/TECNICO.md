@@ -1,6 +1,6 @@
 # Guia técnico
 
-Para instalar, publicar, entender e evoluir o código. Vale para a versão 1.4.1.
+Para instalar, publicar, entender e evoluir o código. Vale para a versão 1.5.0.
 
 **Neste guia**
 
@@ -29,7 +29,7 @@ diario-privado/         fora da área pública, nunca vai para o Git
 | `entrar.php` | abre `index.php` no modo `entrar`; o `.htaccess` atende por `/diario/entrar` |
 | `api.php` | todas as ações, regras de acesso e o banco |
 | `app.js` | caderno, dobra da página, editor, busca, cópias |
-| `retro.js` | retrospectiva: escolhe o período, monta as folhas A4 e chama a impressão |
+| `retro.js` | PDF: a retrospectiva de um período e a folha de uma lembrança só |
 | `album.js` | lista de figuras, cartões (com a área do texto) e desenhos |
 | `estilo.css` | aparência |
 | `arte/album/`, `arte/desenhos/` | imagens do álbum e desenhos para colar |
@@ -63,7 +63,7 @@ Sem `dono`, vale o **primeiro usuário que entrou**. Cada usuário do Aut2x com 
 | `registros.criar` | novas páginas |
 | `registros.editar` | mudar páginas e ajustes, mostrar para visitas |
 | `registros.excluir` | lixeira, apagar de vez, tirar exemplos |
-| `dados.exportar` | botões de cópia, planilha e retrospectiva (só esconde os botões; quem pode ver já recebe os dados) |
+| `dados.exportar` | botões de cópia, planilha, retrospectiva e PDF de uma lembrança (só esconde os botões; quem pode ver já recebe os dados) |
 | `dados.importar` | trazer uma cópia |
 
 Se a aplicação não usa autorização no Aut2x, tudo é permitido a quem entrar.
@@ -234,6 +234,10 @@ Tudo acontece no navegador, em `retro.js`. Não há biblioteca de PDF, e nenhum 
 5. As imagens são esperadas com `decode()`. Se alguma falha, a montagem para e avisa, em vez de gerar um PDF incompleto.
 6. `salvar em PDF` troca o título da página, que vira o nome do arquivo, e chama `window.print()`.
 
+As etapas de abrir a prévia, esperar as imagens e desfazer tudo em caso de erro ficam em `montarFolhas(nome, encher)`, usada também pelo PDF de uma lembrança.
+
+**Uma lembrança só.** `$('umPdf')`, na tela da lembrança, cria uma folha com `recorte(x, -1, true)`. A linha `-1` quer dizer "sozinha": o centro dela é o centro da página, e o que foi arrastado mantém a distância até ele. Se o texto não couber, entra `esticar()`. O PDF usa o que está guardado; `retratoEd()` compara a tela com o estado em que ela abriu e bloqueia o PDF se houver mudança pendente. Lembrança nova não tem o botão.
+
 **Medidas.** A página do caderno tem 440 pixels de largura, e a folha A4, 210 mm (793,7 pixels). A ampliação é `--k: 1.804`. Em tela estreita, a prévia usa `.82`, e a impressão volta para `1.804`.
 
 **Impressão.** Em `estilo.css`, `@page` pede A4 sem margem e `@media print` esconde tudo menos `#retro`. `print-color-adjust: exact` pede ao navegador que imprima o fundo de papel.
@@ -272,6 +276,7 @@ Antes de publicar, confira no computador e no celular:
 - [ ] marcar, filtrar, e mandar para a lixeira a última lembrança de um assunto
 - [ ] deixar uma fita sem nome, guardar a lembrança e dar o nome de volta
 - [ ] retrospectiva com foto, texto comprido e número ímpar de lembranças; abrir o PDF
+- [ ] PDF de uma lembrança: com foto e desenhos arrastados, com texto comprido e com mudança não guardada
 - [ ] cópia e importação em outro usuário; importar de novo não duplica
 
 ## Acrescentar sem estranhar

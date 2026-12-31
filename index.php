@@ -13,7 +13,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>pequenas vitórias</title>
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body data-capa="preta" data-letra="mansalva" data-modo="<?= $modo ?>">
 <main id="mesa">
@@ -71,7 +71,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
       <button type="button" id="tirar" hidden>sem foto</button></div>
     <div class="marcas" id="edFitas" role="group" aria-label="Fitinhas"></div>
     <label class="visitas"><input type="checkbox" name="publica"> mostrar para visitas</label>
-    <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
+    <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="umPdf">salvar em PDF</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
   </form>
 </dialog>
 
@@ -151,7 +151,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 </div>
 <div id="aviso" role="status"></div>
 <script src="album.js?v=1" defer></script>
-<script src="app.js?v=11" defer></script>
-<script src="retro.js?v=1" defer></script>
+<script src="app.js?v=12" defer></script>
+<script src="retro.js?v=2" defer></script>
 </body>
 </html>

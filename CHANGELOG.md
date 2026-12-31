@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.5.0 (31/12/2026)
+- Botão "salvar em PDF" na tela da lembrança: uma folha A4 só com ela, sem capa nem resumo.
+
 ## 1.4.1 (31/12/2026)
 - O caderno tem sempre folhas em branco adiante. Antes, com poucas lembranças, não havia página para virar e o canto não aparecia.
 
