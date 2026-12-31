@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.4.1 (31/12/2026)
+- O caderno tem sempre folhas em branco adiante. Antes, com poucas lembranças, não havia página para virar e o canto não aparecia.
+
 ## 1.4.0 (30/12/2026)
 - Fitinhas coloridas: seis cores com nome à escolha, para marcar lembranças e abrir só um assunto.
 - Retrospectiva: as lembranças de um período escolhido, em folhas A4 com cara de caderno, para salvar em PDF ou imprimir.

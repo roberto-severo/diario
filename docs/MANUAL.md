@@ -1,6 +1,6 @@
 # Manual do usuário
 
-Vale para a versão 1.4.0. O que mudou em cada versão está no [histórico](../CHANGELOG.md).
+Vale para a versão 1.4.1. O que mudou em cada versão está no [histórico](../CHANGELOG.md).
 
 **Neste manual**
 
@@ -28,6 +28,8 @@ O endereço de entrada não é um segredo. O que protege o diário é a sua senh
 - **Abrir:** clique na capa.
 - **Virar a página:** pegue o **canto inferior direito** e arraste para a esquerda. Para voltar, puxe o canto inferior esquerdo para a direita.
 - Se soltar cedo, a folha volta para o lugar.
+- Depois da última lembrança há sempre folhas em branco para folhear. Visitas não as veem, e elas somem enquanto só um assunto está aberto.
+- Na primeira página não há canto esquerdo, porque não existe página antes dela.
 - Também dá para só clicar no canto, usar as setas ← → do teclado ou deslizar o dedo no celular.
 - **Fechar:** tecla Esc ou clique fora do caderno.
 
@@ -35,7 +37,7 @@ O endereço de entrada não é um segredo. O que protege o diário é a sua senh
 
 ## Escrever uma lembrança
 
-1. Vá até a última página e clique em **o que foi bom hoje?**
+1. Vá até a próxima vaga, logo depois da última lembrança, e clique em **o que foi bom hoje?**
 2. Escreva. **Enter** guarda; Shift+Enter pula linha.
 3. Se quiser, mude a data ou junte uma foto.
 

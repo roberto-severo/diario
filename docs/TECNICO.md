@@ -1,6 +1,6 @@
 # Guia técnico
 
-Para instalar, publicar, entender e evoluir o código. Vale para a versão 1.4.0.
+Para instalar, publicar, entender e evoluir o código. Vale para a versão 1.4.1.
 
 **Neste guia**
 
@@ -216,6 +216,8 @@ São seis cores fixas, e o usuário só muda os nomes. A lembrança guarda a **c
 | `estilo.css` | a cor de cada uma, em `--f`, na seção "fitinhas" |
 
 **O filtro.** `filtro` guarda a cor aberta, ou vazio. `vivas()` devolve tudo o que está fora da lixeira; `folhas()` devolve o que o caderno mostra, já com o filtro. Use `folhas()` para o que depende das páginas e `vivas()` para busca, cópia e retrospectiva. Se o assunto aberto fica vazio, `desenhar()` desfaz o filtro.
+
+**Folhas em branco.** Sem filtro, `vistas()` soma `EM_BRANCO` (3) para quem pode criar. O convite "o que foi bom hoje?" aparece só na próxima vaga, porque a ordem das lembranças é a da data, não a da página em que se clicou.
 
 **Fita sem nome.** Some da tela, mas o editor a reenvia ao guardar, para a marca não se perder.
 

@@ -151,7 +151,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 </div>
 <div id="aviso" role="status"></div>
 <script src="album.js?v=1" defer></script>
-<script src="app.js?v=10" defer></script>
+<script src="app.js?v=11" defer></script>
 <script src="retro.js?v=1" defer></script>
 </body>
 </html>

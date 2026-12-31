@@ -66,7 +66,9 @@ let aberto = false, virando = false;
 const estreito = () => innerWidth < 720;
 const porVista = () => (estreito() ? 2 : 4);
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const vistas = () => Math.max(1, Math.ceil((folhas().length + (eu.pode.criar ? 1 : 0)) / porVista()));
+// Para quem escreve há sempre folhas em branco adiante, como num caderno de papel; com um assunto aberto, não.
+const EM_BRANCO = 3;
+const vistas = () => Math.max(1, Math.ceil((folhas().length + (eu.pode.criar ? 1 : 0)) / porVista())) + (eu.pode.criar && !filtro ? EM_BRANCO : 0);
 function ajustarCena() {
   const palco = $('palco'); if (!palco.clientWidth) return;
   const largura = aberto && !estreito() ? 880 : 440;
@@ -221,7 +223,7 @@ $('abaDes').onclick = () => abrirBandeja($('bandeja').hidden);
 $('fechaBandeja').onclick = () => abrirBandeja(false);
 function celulas(n) {                        // as entradas da vista n
   const c = folhas().slice(n * porVista(), (n + 1) * porVista()).map((x, i) => recorte(x, i % 2));
-  if (c.length < porVista() && eu.pode.criar) {
+  if (eu.pode.criar && n === Math.floor(folhas().length / porVista())) {   // o convite fica só na próxima vaga
     const v = el('button', 'recorte vazio', 'o que foi bom hoje?'); v.type = 'button'; v.onclick = () => abrir(null); c.push(v);
   }
   if (!c.length && eu.visita) c.push(el('div', 'recorte branco', 'ainda não há páginas para mostrar.'));
