@@ -57,7 +57,7 @@ O que você escreve no cartão vira parte da imagem. Depois de guardar, para cor
 ## Colar desenhos
 
 1. Clique na aba **verde com a estrela**, ao lado do caderno.
-2. **Arraste** um desenho para a página. Só clicar também cola.
+2. **Arraste** um desenho para a página. Só clicar também cola. Para ver os outros, role a bandeja para o lado.
 3. Clique em **pronto**.
 
 Clique em um desenho já colado para mexer nele:

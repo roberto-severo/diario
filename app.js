@@ -193,8 +193,16 @@ function abrirBandeja(sim) {
     $('bandejaItens').append(b);
   }
   if (!sim) escolher(null);
-  $('bandeja').hidden = !sim; document.body.classList.toggle('com-bandeja', sim); ajustarCena();
+  $('bandeja').hidden = !sim; document.body.classList.toggle('com-bandeja', sim); ajustarCena(); esmaecerBandeja();
 }
+// Sem barra de rolagem: a borda esmaecida mostra que há mais desenhos daquele lado.
+function esmaecerBandeja() {
+  const b = $('bandejaItens');
+  b.style.setProperty('--e', b.scrollLeft > 2 ? '34px' : '0px');
+  b.style.setProperty('--d', b.scrollLeft + b.clientWidth < b.scrollWidth - 2 ? '34px' : '0px');
+}
+$('bandejaItens').addEventListener('scroll', esmaecerBandeja, { passive: true });
+addEventListener('resize', esmaecerBandeja);
 $('bandejaItens').addEventListener('wheel', (e) => { if (!e.deltaX) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });
 $('abaDes').onclick = () => abrirBandeja($('bandeja').hidden);
 $('fechaBandeja').onclick = () => abrirBandeja(false);

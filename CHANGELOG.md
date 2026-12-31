@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.3.1 (30/12/2026)
+- Bandeja de desenhos sem a barra de rolagem que cobria as figuras. A borda esmaecida mostra que há mais para o lado.
+
 ## 1.3.0 (30/12/2026)
 - Álbum com 24 figuras e 16 cartões para escrever.
 - 49 desenhos e rabiscos para colar na página, com giro e tamanho.
