@@ -7,6 +7,7 @@ Um caderno pessoal para guardar bons momentos: uma frase, uma foto, um print. Fi
 - Caderno que abre, com páginas que se viram puxando o canto.
 - Álbum de figuras, cartões para escrever e desenhos para colar.
 - Foto, texto e desenhos arrumados na página com o mouse.
+- Fitinhas coloridas por assunto e retrospectiva em PDF do período escolhido.
 - Papel antigo, com bordas irregulares.
 - Texto e fotos tortas, presas com fita, busca, lixeira e cópia de segurança.
 - **Toda página nasce privada.** Visitas veem só as que o dono libera, uma a uma, sem nenhum sinal de login.

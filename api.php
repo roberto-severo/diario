@@ -38,6 +38,8 @@ $colunas = array_column($db->query('PRAGMA table_info(entradas)')->fetchAll(), '
 if (!in_array('publica', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN publica INTEGER NOT NULL DEFAULT 0');
 if (!in_array('angulo', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN angulo INTEGER');   // nulo = o caderno escolhe
 if (!in_array('arranjo', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN arranjo TEXT');   // onde ficam foto, texto e desenhos
+if (!in_array('fitas', $colunas, true)) $db->exec('ALTER TABLE entradas ADD COLUMN fitas TEXT');       // cores das fitinhas, separadas por vírgula
+if (!in_array('fitas', array_column($db->query('PRAGMA table_info(usuarios)')->fetchAll(), 'name'), true)) $db->exec('ALTER TABLE usuarios ADD COLUMN fitas TEXT');   // nomes em JSON; nulo = os de fábrica
 
 // Visitas: sem login e sem sessão. Só saem daqui as páginas marcadas pelo dono, fora da lixeira.
 // O dono é o de config.php ('dono') ou, sem isso, o primeiro usuário que entrou.
@@ -101,6 +103,16 @@ function texto_valido($v): string {
     $t = trim(is_string($v) ? $v : '');
     return mb_substr($t, 0, 2000);
 }
+// Fitinhas: as cores são fixas; o nome de cada uma é do usuário. Nome vazio = fita fora de uso.
+const FITAS = ['vinho' => 'família', 'azul' => 'trabalho', 'laranja' => 'corrida', 'verde' => 'viagens', 'amarela' => 'amigos', 'roxa' => 'saúde'];
+function fitas_validas($v): ?string {
+    $r = array_values(array_filter(array_keys(FITAS), fn($c) => is_array($v) && in_array($c, $v, true)));
+    return $r ? implode(',', $r) : null;
+}
+function nomes_fitas(?string $json): array {
+    $v = $json ? json_decode($json, true) : null;
+    return is_array($v) ? array_merge(array_fill_keys(array_keys(FITAS), ''), array_intersect_key($v, FITAS)) : FITAS;
+}
 function angulo_valido($v): ?int { return is_int($v) || is_float($v) ? (int) max(-25, min(25, round($v))) : null; }
 // Arranjo da página: f = foto [x, y], t = texto [x, y], d = desenhos. Só números dentro da página e nomes simples.
 function arranjo_valido($v): ?string {
@@ -146,11 +158,11 @@ function registro(PDO $db, $id): array {
 function publico(array $r): array {
     return ['id' => (int) $r['id'], 'data' => $r['data'], 'texto' => $r['texto'], 'temImagem' => (bool) $r['imagem'],
         'versao' => substr((string) $r['imagem'], 0, 8), 'exemplo' => (bool) $r['exemplo'], 'publica' => (bool) $r['publica'], 'angulo' => $r['angulo'] === null ? null : (int) $r['angulo'],
-        'arranjo' => $r['arranjo'] ? json_decode($r['arranjo'], true) : null, 'excluidoEm' => $r['excluido_em']];
+        'arranjo' => $r['arranjo'] ? json_decode($r['arranjo'], true) : null, 'fitas' => $r['fitas'] ? explode(',', $r['fitas']) : [], 'excluidoEm' => $r['excluido_em']];
 }
-function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null, int $publica = 0, ?int $angulo = null, ?string $arranjo = null): int {
-    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,publica,angulo,arranjo,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?,?)')
-       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, $publica, $angulo, $arranjo, date('c')]);
+function inserir(PDO $db, string $data, string $texto, ?string $img, int $exemplo = 0, ?string $excluido = null, int $publica = 0, ?int $angulo = null, ?string $arranjo = null, ?string $fitas = null): int {
+    $db->prepare('INSERT INTO entradas(usuario,data,texto,imagem,exemplo,excluido_em,publica,angulo,arranjo,fitas,atualizado_em) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+       ->execute([$_SESSION['usuario'], $data, $texto, $img, $exemplo, $excluido, $publica, $angulo, $arranjo, $fitas, date('c')]);
     return (int) $db->lastInsertId();
 }
 function semear(PDO $db, string $dados): void {
@@ -177,9 +189,11 @@ function semear(PDO $db, string $dados): void {
 function sessao_publica(PDO $db): array {
     $r = ['ok' => true, 'csrf' => $_SESSION['csrf'], 'usuario' => $_SESSION['usuario'] ?? null];
     if (!empty($_SESSION['usuario'])) {
-        $s = $db->prepare('SELECT titulo,capa,letra FROM usuarios WHERE usuario=?');
+        $s = $db->prepare('SELECT titulo,capa,letra,fitas FROM usuarios WHERE usuario=?');
         $s->execute([$_SESSION['usuario']]);
         $r['ajustes'] = $s->fetch();
+        $r['fitasDeFabrica'] = $r['ajustes']['fitas'] === null;
+        $r['ajustes']['fitas'] = nomes_fitas($r['ajustes']['fitas']);
         $r['pode'] = [];
         foreach (['ver', 'criar', 'editar', 'excluir'] as $p) $r['pode'][$p] = pode("registros.$p");
         $r['pode']['exportar'] = pode('dados.exportar');
@@ -253,7 +267,7 @@ switch ($acao) {
             if ($s->fetch()) sair_json(['ok' => true, 'repetida' => true]);
         }
         $img = $url !== '' ? guardar_imagem($url, $dados) : null;
-        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img, 0, null, $acao === 'criar' && ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null, arranjo_valido($corpo['arranjo'] ?? null))]);
+        sair_json(['ok' => true, 'id' => inserir($db, $data, $texto, $img, 0, null, $acao === 'criar' && ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null, arranjo_valido($corpo['arranjo'] ?? null), fitas_validas($corpo['fitas'] ?? null))]);
     case 'atualizar':
         exigir('registros.editar');
         $r = registro($db, $corpo['id'] ?? 0);
@@ -264,8 +278,8 @@ switch ($acao) {
         if ($texto === '' && $nova === '' && ($tirar || !$r['imagem'])) falha('Escreva algo ou escolha uma imagem.');
         $img = $r['imagem'];
         if ($nova !== '') $img = guardar_imagem($nova, $dados); elseif ($tirar) $img = null;
-        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, publica=?, angulo=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
-           ->execute([$data, $texto, $img, ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null, date('c'), $r['id'], $eu]);
+        $db->prepare('UPDATE entradas SET data=?, texto=?, imagem=?, publica=?, angulo=?, fitas=?, exemplo=0, atualizado_em=? WHERE id=? AND usuario=?')
+           ->execute([$data, $texto, $img, ($corpo['publica'] ?? false) === true ? 1 : 0, $img ? angulo_valido($corpo['angulo'] ?? null) : null, array_key_exists('fitas', $corpo) ? fitas_validas($corpo['fitas']) : $r['fitas'], date('c'), $r['id'], $eu]);
         if ($img !== $r['imagem']) apagar_imagem($r['imagem'], $dados);
         sair_json(['ok' => true]);
     case 'arranjar':     // arrastou foto, texto ou desenho na página
@@ -299,6 +313,12 @@ switch ($acao) {
             apagar_imagem($a['imagem'], $dados);
         }
         sair_json(['ok' => true, 'total' => count($alvos)]);
+    case 'fitas':        // nomes das fitinhas
+        exigir('registros.editar');
+        $nomes = [];
+        foreach (array_keys(FITAS) as $c) $nomes[$c] = mb_substr(trim(is_string($corpo['nomes'][$c] ?? null) ? $corpo['nomes'][$c] : ''), 0, 16);
+        $db->prepare('UPDATE usuarios SET fitas=? WHERE usuario=?')->execute([json_encode($nomes, JSON_UNESCAPED_UNICODE), $eu]);
+        sair_json(['ok' => true]);
     case 'ajustes':
         exigir('registros.editar');
         $titulo = mb_substr(trim((string) ($corpo['titulo'] ?? '')), 0, 40) ?: 'pequenas vitórias';

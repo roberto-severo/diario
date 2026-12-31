@@ -145,3 +145,47 @@ dialog label,.campo{display:block}
 .grade img{width:100%;height:92px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(50,30,10,.4));transition:transform .15s}
 @media(max-width:719px){#abaDes{right:46px;top:-6px;transform:none;padding:6px 9px;border-radius:0 0 8px 8px}#bandeja p{display:none}}
 #fEditor>.linha:last-child{position:sticky;bottom:-26px;margin:6px -26px -26px;padding:10px 26px 18px;background:url(arte/papel.webp);box-shadow:0 -10px 14px -12px rgba(60,40,20,.55);z-index:2}
+/* fitinhas: marcam assuntos na lembrança e saem por baixo do caderno */
+.vinho{--f:#9c2f3f}.azul{--f:#2f5f8f}.laranja{--f:#d9661f}.verde{--f:#417a5a}.amarela{--f:#dba93f}.roxa{--f:#75528f}
+.fita{display:inline-block;width:15px;height:38px;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 35% 70%,rgba(0,0,0,.14)),var(--f);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.fitinhas{position:absolute;right:2px;top:0;display:flex;gap:4px;z-index:3;filter:drop-shadow(0 2px 2px rgba(50,30,10,.4))}
+#fitas{position:absolute;left:0;top:634px;width:880px;height:46px;display:flex;opacity:0;transition:opacity .3s}
+#cena.aberto #fitas{opacity:1;transition-delay:.7s}
+#fitas>div{flex:1;min-width:0;display:flex;gap:8px;padding:0 26px}
+.aba{flex:0 1 auto;min-width:0;height:38px;padding:9px 13px 7px;border:0;border-radius:0;color:#fff6e2;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 45%),var(--f);transition:height .2s,opacity .2s}
+.aba:hover{background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 45%),var(--f)}.aba.amarela{color:var(--tinta)}
+.filtrando .aba{opacity:.5}.filtrando .aba[aria-pressed=true]{opacity:1;height:46px;padding-top:15px}
+.marcas{display:flex;flex-wrap:wrap;gap:7px}.marcas:empty{display:none}
+.marca{position:relative;cursor:pointer}.marca input{position:absolute;opacity:0;width:1px}
+.marca span{display:block;padding:2px 11px;border:1.5px solid var(--f);border-left-width:9px;border-radius:3px;font-size:.9em}
+.marca input:checked+span{background:var(--f);color:#fff6e2}.marca.amarela input:checked+span{color:var(--tinta)}.marca input:focus-visible+span{outline:2px dashed #d9661f;outline-offset:3px}
+.nomeFita{display:flex!important;align-items:center;gap:14px;padding:4px 0}
+/* retrospectiva: cada .folha é uma A4; o .papel tem o tamanho da página do caderno, ampliado */
+#fRetro .linha label{flex:1}#fRetro input[type=date]{display:block;width:100%}
+.com-retro{overflow:hidden}
+#retro{position:fixed;inset:0;z-index:30;overflow:auto;background:#171d2e;--k:1.804}
+#retroBarra{position:sticky;top:0;left:0;z-index:9;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:12px;background:url(arte/papel.webp);color:var(--tinta);box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#retroFolhas{display:flex;flex-direction:column;align-items:center;gap:26px;padding:26px 10px 60px}
+.folha{position:relative;flex:none;width:calc(440px*var(--k));height:calc(622px*var(--k));overflow:hidden;background:#cfae78;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.papel,.folha .pagina{position:absolute;left:0;top:0;width:440px;height:622px;transform:scale(var(--k));transform-origin:0 0}
+.folha .pagina{display:grid!important}
+.folha .recorte{cursor:default}.folha .foto{transition:none}
+.folha .recorte:hover .foto{transform:translate(var(--x,0),var(--y,0)) rotate(var(--a,0deg)) scale(var(--s,1))}
+.numero{position:absolute;left:0;right:0;bottom:9px;text-align:center;font:500 15px Caveat,cursive;color:#7d3208}
+.inteira{grid-template-rows:1fr!important}.inteira .recorte{line-height:1.3;padding-top:20px}.inteira .fitinhas{top:-20px}.inteira .recorte .t{display:block;overflow:visible;-webkit-line-clamp:none;white-space:pre-line}.inteira .r0 .t,.inteira .r1 .t{transform:none!important}
+.capaRetro{background:var(--cor)}.capaRetro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.capaRetro strong,.capaRetro span{position:absolute;left:80px;right:64px;text-align:center;color:#d9ccaa;overflow-wrap:anywhere;text-shadow:0 -1px 1px rgba(0,0,0,.8)}
+.capaRetro strong{top:170px;font:400 48px/1.15 var(--mao)}.capaRetro span{bottom:96px;font:500 23px/1.25 Caveat,cursive}
+.folha .resumo{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:500 24px/1.25 var(--mao)}
+.resumo small{font:500 19px Caveat,cursive;color:#7d3208}.resumo h2{font-size:42px;line-height:1.1;max-width:320px}
+.resumo ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;min-width:220px}.resumo li{display:flex;align-items:center;gap:14px;text-align:left}.resumo li span{flex:1}.resumo b{font-weight:400;color:#7d3208}
+@media(max-width:830px){#retro{--k:.82}}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff!important;min-height:0}.com-retro{overflow:visible}
+  .com-retro>*:not(#retro){display:none!important}
+  #retro{position:static;overflow:visible;background:none;--k:1.804}#retroBarra{display:none}
+  #retroFolhas{display:block;padding:0}
+  .folha{width:210mm;height:296.8mm;break-after:page;break-inside:avoid}.folha:last-child{break-after:auto}
+}
+@media(max-width:719px){#fitas{width:440px}#fitas>div{flex:0 1 auto;padding:0 0 0 14px}#fitas>div+div{padding-left:8px}.aba{padding-inline:7px;font-size:15px;padding-top:11px}#fitas>div,#fitas>div+div{gap:5px}#fitas>div+div{padding-left:5px}}

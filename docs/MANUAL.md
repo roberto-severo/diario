@@ -75,6 +75,30 @@ Com o caderno aberto, arraste a **foto**, o **texto** ou um **desenho** para ond
 
 Clicar sem arrastar continua abrindo a lembrança.
 
+## Marcar com fitinhas
+
+As fitinhas separam as lembranças por assunto. São seis cores: família, trabalho, corrida, viagens, amigos e saúde.
+
+- **Marcar:** na tela da lembrança, clique nas fitas que combinam com ela e em **guardar**. Pode usar mais de uma.
+- **Abrir só um assunto:** com o caderno aberto, clique na fita que sai por baixo dele. Clique de novo para ver tudo.
+- **Trocar os nomes:** **Aa → fitinhas**. A cor sem nome deixa de aparecer, mas continua guardada nas lembranças.
+
+Com um assunto aberto, a lembrança nova já vem marcada com ele. Visitas não veem as fitinhas nem os nomes.
+
+![Só as lembranças de trabalho](img/fitinhas.jpg)
+
+## Fazer uma retrospectiva
+
+1. Clique em **Aa → retrospectiva**.
+2. Escolha as datas **de** e **até**, ou use **este mês**, **este ano**, **12 meses** ou **tudo**.
+3. Se quiser, mude o título ou escolha um só assunto.
+4. Clique em **montar** e confira as páginas.
+5. Clique em **salvar em PDF** e, na janela de impressão, escolha **Salvar como PDF**. Para imprimir no papel, escolha a impressora.
+
+Se o papel não aparecer como A4 sem margens, ajuste isso na mesma janela. Um texto comprido, que o caderno corta, ganha uma página inteira. Entram também as páginas privadas; as que estão na lixeira ficam de fora.
+
+![Folhas da retrospectiva](img/retrospectiva.jpg)
+
 ## Mudar ou arrancar
 
 Clique na lembrança. Ali você muda texto, data e foto. **Arrancar a página** manda para a lixeira.
@@ -104,11 +128,13 @@ A página passa a ter um pontinho verde com "visitas veem". Para esconder, desma
 | Opção | O que faz |
 |---|---|
 | nome, capa, letra | muda a aparência do caderno e salva na hora |
-| procurar | busca por palavra, período e tipo; não liga para acentos |
+| procurar | busca por palavra, período, tipo e fitinha; não liga para acentos |
+| fitinhas | muda o nome de cada cor |
+| retrospectiva | monta um PDF com as lembranças de um período |
 | lixeira | **colar de volta** recupera; **jogar fora** apaga de vez |
 | guardar uma cópia | baixa um arquivo `.json` com textos e fotos |
 | trazer uma cópia | recoloca as páginas do `.json`, sem duplicar as que já existem |
-| planilha (CSV) | baixa data e texto para abrir no Excel; não leva fotos |
+| planilha (CSV) | baixa data, texto e fitinhas para abrir no Excel; não leva fotos |
 | tirar os exemplos | apaga de vez os exemplos que você não editou |
 | ver como visita | abre o caderno como os outros o veem |
 | sair | encerra a sessão neste navegador |

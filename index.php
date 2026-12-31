@@ -13,13 +13,14 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>pequenas vitórias</title>
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body data-capa="preta" data-letra="mansalva" data-modo="<?= $modo ?>">
 <main id="mesa">
   <div id="palco">
     <div id="cena">
       <div id="bloco"></div>
+      <div id="fitas" inert></div>
       <div id="miolo">
         <div class="folhas"></div>
         <div class="pagina esq" id="pEsq"></div><div class="pagina dir" id="pDir"></div>
@@ -68,6 +69,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
       <label class="anexo">foto<input id="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       <button type="button" id="verAlbum">álbum</button>
       <button type="button" id="tirar" hidden>sem foto</button></div>
+    <div class="marcas" id="edFitas" role="group" aria-label="Fitinhas"></div>
     <label class="visitas"><input type="checkbox" name="publica"> mostrar para visitas</label>
     <div class="linha"><button class="forte" id="salvar">guardar</button><button type="button" id="cancelar">fechar</button><button type="button" id="excluir" class="rasga">arrancar a página</button></div>
   </form>
@@ -98,7 +100,7 @@ header('X-LiteSpeed-Cache-Control: no-cache');
     <label>letra<select name="letra"><option value="mansalva">rabisco</option><option value="caveat">cursiva</option><option value="patrick">de forma</option></select></label>
   </form>
   <div class="linha">
-    <button id="procurar">procurar</button><button id="verLixo">lixeira</button>
+    <button id="procurar">procurar</button><button id="verFitas">fitinhas</button><button id="verRetro">retrospectiva</button><button id="verLixo">lixeira</button>
     <button id="expJson">guardar uma cópia</button><button id="impBtn">trazer uma cópia</button><button id="expCsv">planilha (CSV)</button>
     <button id="limpar">tirar os exemplos</button><a class="botao" href="./?visita=1">ver como visita</a><button id="sair">sair</button>
   </div>
@@ -110,9 +112,31 @@ header('X-LiteSpeed-Cache-Control: no-cache');
   <h2>procurar</h2>
   <input id="busca" type="search" placeholder="uma palavra..." aria-label="Buscar">
   <div class="linha"><input id="de" type="date" aria-label="De"><input id="ate" type="date" aria-label="Até">
-    <select id="tipo" aria-label="Tipo"><option value="">tudo</option><option value="nota">só texto</option><option value="imagem">com foto</option></select></div>
+    <select id="tipo" aria-label="Tipo"><option value="">tudo</option><option value="nota">só texto</option><option value="imagem">com foto</option></select><select id="fitaBusca" aria-label="Fitinha"></select></div>
   <p id="total"></p><div id="itens"></div>
   <button class="fechar" data-fecha>fechar</button>
+</dialog>
+
+<dialog id="fitinhas">
+  <form id="fFitas">
+    <h2>fitinhas</h2>
+    <p>Dê um nome a cada cor. Deixe em branco a que não quiser usar.</p>
+    <div id="nomes"></div>
+    <div class="linha"><button class="forte">guardar</button><button type="button" data-fecha>fechar</button></div>
+  </form>
+</dialog>
+
+<dialog id="periodo">
+  <form id="fRetro">
+    <h2>retrospectiva</h2>
+    <p>As lembranças de um período, em um caderno para salvar em PDF ou imprimir.</p>
+    <label>título<input name="titulo" maxlength="40"></label>
+    <div class="linha"><label>de<input name="de" type="date" required></label><label>até<input name="ate" type="date" required></label></div>
+    <div class="linha" id="atalhos"><button type="button" data-p="mes">este mês</button><button type="button" data-p="ano">este ano</button><button type="button" data-p="doze">12 meses</button><button type="button" data-p="tudo">tudo</button></div>
+    <label id="retroFita">assunto<select name="fita"></select></label>
+    <p id="retroTotal" role="status"></p>
+    <div class="linha"><button class="forte" id="montar">montar</button><button type="button" data-fecha>fechar</button></div>
+  </form>
 </dialog>
 
 <dialog id="lixeira">
@@ -121,8 +145,13 @@ header('X-LiteSpeed-Cache-Control: no-cache');
 </dialog>
 
 <dialog id="pergunta"><p id="pTexto"></p><div class="linha"><button id="pSim" class="rasga">sim</button><button id="pNao">não</button></div></dialog>
+<div id="retro" hidden>
+  <div id="retroBarra"><button id="retroPdf" class="forte" type="button">salvar em PDF</button><span>na janela que abrir, escolha “Salvar como PDF”</span><button id="retroFecha" type="button">fechar</button></div>
+  <div id="retroFolhas"></div>
+</div>
 <div id="aviso" role="status"></div>
 <script src="album.js?v=1" defer></script>
-<script src="app.js?v=9" defer></script>
+<script src="app.js?v=10" defer></script>
+<script src="retro.js?v=1" defer></script>
 </body>
 </html>

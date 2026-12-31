@@ -26,6 +26,11 @@ const el = (tag, classe, texto) => { const e = document.createElement(tag); if (
 const urlImg = (x) => `api.php?acao=${eu.visita ? 'imagem_visita' : 'imagem'}&id=${x.id}&v=${x.versao}`;
 const quando = (s) => new Date(s).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
 const vivas = () => entradas.filter((x) => !x.excluidoEm);
+// Fitinhas: cor fixa, nome do usuário. Com um filtro, o caderno mostra só as lembranças daquela fita.
+let filtro = '', paginaAntes = 0;
+const nomesFitas = () => Object.entries(eu?.ajustes.fitas || {}).filter(([, n]) => n);
+const temFita = (x, c) => !!x.fitas?.includes(c);
+const folhas = () => (filtro ? vivas().filter((x) => temFita(x, filtro)) : vivas());
 const agora = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
 function fecharTudo() { for (const d of document.querySelectorAll('dialog')) if (d.open) d.close(); }
@@ -50,6 +55,7 @@ function aplicar(s) {
   $('expJson').disabled = $('expCsv').disabled = !s.pode.exportar;
   $('impBtn').disabled = !s.pode.importar;
   $('limpar').disabled = $('esvaziar').disabled = !s.pode.excluir;
+  $('verFitas').disabled = !s.pode.editar; $('verRetro').disabled = !s.pode.exportar;
 }
 async function carregar() {
   entradas = (await api('listar')).entradas;
@@ -60,7 +66,7 @@ let aberto = false, virando = false;
 const estreito = () => innerWidth < 720;
 const porVista = () => (estreito() ? 2 : 4);
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const vistas = () => Math.max(1, Math.ceil((vivas().length + (eu.pode.criar ? 1 : 0)) / porVista()));
+const vistas = () => Math.max(1, Math.ceil((folhas().length + (eu.pode.criar ? 1 : 0)) / porVista()));
 function ajustarCena() {
   const palco = $('palco'); if (!palco.clientWidth) return;
   const largura = aberto && !estreito() ? 880 : 440;
@@ -72,18 +78,25 @@ function ajustarCena() {
 // Foto colada torta: o ângulo escolhido ou, sem escolha, um que depende só do número da página.
 const jeito = (x) => x.angulo ?? Math.round(Math.sin(x.id * 2.4) * 10);
 function entortar(e, a) { e.style.setProperty('--a', `${a}deg`); e.style.setProperty('--s', (1 / (1 + Math.abs(a) / 60)).toFixed(3)); }
-function recorte(x) {
-  const b = el('button', `recorte r${x.id % 4}`); b.type = 'button'; b.dataset.id = x.id; if (x.id === recem) b.classList.add('colando');
+// linha: 0 em cima, 1 embaixo. Se a lembrança mudou de lugar, o que foi arrastado não sai da página.
+// fixo: só para olhar (retrospectiva).
+function recorte(x, linha = 0, fixo = false) {
+  const b = el(fixo ? 'div' : 'button', `recorte r${x.id % 4}`), edita = eu.pode.editar && !fixo, meio = linha ? 459 : 167;
+  const cabe = ([px, py]) => [px, Math.min(Math.max(py, 24 - meio), 596 - meio)];
+  if (!fixo) b.type = 'button'; b.dataset.id = x.id; if (x.id === recem) b.classList.add('colando');
   if (x.temImagem) {
     const f = el('span', 'foto'), i = el('img'); i.src = urlImg(x); i.alt = ''; i.draggable = false;
-    entortar(f, jeito(x)); mover(f, x.arranjo?.f || [Math.round(Math.cos(x.id * 78.233) * 16), 0]); if (eu.pode.editar) arrastavel(f, x, 'f');
+    entortar(f, jeito(x)); mover(f, cabe(x.arranjo?.f || [Math.round(Math.cos(x.id * 78.233) * 16), 0])); if (edita) arrastavel(f, x, 'f');
     f.append(i, el('span', 'adesivo'), el('span', 'adesivo b')); b.append(f);
   }
-  const e = el('span', 'escrito'); mover(e, x.arranjo?.t || [0, 0]); if (eu.pode.editar) arrastavel(e, x, 't');
+  const e = el('span', 'escrito'); mover(e, cabe(x.arranjo?.t || [0, 0])); if (edita) arrastavel(e, x, 't');
   if (x.texto) e.append(el('span', x.temImagem ? 't legenda' : 't', x.texto));
-  e.append(el('small', '', new Date(x.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' })));
-  if (x.publica) e.append(el('span', 'amostra', 'visitas veem'));
-  b.append(e, ...(x.arranjo?.d || []).map((d) => desenho(x, d)));
+  e.append(el('small', '', new Date(x.data).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long', ...(fixo && { weekday: undefined, year: 'numeric' }) })));
+  if (x.publica && !fixo) e.append(el('span', 'amostra', 'visitas veem'));
+  b.append(e, ...(x.arranjo?.d || []).map((d) => { const s = desenho(x, d, fixo); mover(s, cabe([d.x, d.y])); return s; }));
+  const fitas = nomesFitas().filter(([c]) => temFita(x, c));
+  if (fitas.length) { const g = el('span', 'fitinhas'); for (const [c, n] of fitas) { const i = el('i', `fita ${c}`); i.title = n; g.append(i); } b.append(g); }
+  if (fixo) return b;
   b.onclick = () => { if (arrastou) return; if (escolhido) return escolher(null); if (eu.visita) ler(x); else abrir(x); };
   return b;
 }
@@ -133,10 +146,10 @@ function arrastavel(e, x, chave, d) {
   });
 }
 function girado(e, d) { e.style.setProperty('--a', `${d.a}deg`); e.style.setProperty('--e', d.e); }
-function desenho(x, d) {
+function desenho(x, d, fixo) {
   const s = el('span', 'desenho'), i = el('img'); i.src = `arte/desenhos/${d.n}.webp`; i.alt = ''; i.draggable = false;
   s.append(i); mover(s, [d.x, d.y]); girado(s, d);
-  if (!eu.pode.editar) return s;
+  if (!eu.pode.editar || fixo) return s;
   arrastavel(s, x, 'd', d);
   const pega = el('i', 'pega'), tira = el('i', 'tira'); pega.title = 'girar e mudar o tamanho'; tira.title = 'tirar';
   pega.addEventListener('pointerdown', (ev) => {
@@ -207,7 +220,7 @@ $('bandejaItens').addEventListener('wheel', (e) => { if (!e.deltaX) { e.preventD
 $('abaDes').onclick = () => abrirBandeja($('bandeja').hidden);
 $('fechaBandeja').onclick = () => abrirBandeja(false);
 function celulas(n) {                        // as entradas da vista n
-  const c = vivas().slice(n * porVista(), (n + 1) * porVista()).map(recorte);
+  const c = folhas().slice(n * porVista(), (n + 1) * porVista()).map((x, i) => recorte(x, i % 2));
   if (c.length < porVista() && eu.pode.criar) {
     const v = el('button', 'recorte vazio', 'o que foi bom hoje?'); v.type = 'button'; v.onclick = () => abrir(null); c.push(v);
   }
@@ -215,11 +228,26 @@ function celulas(n) {                        // as entradas da vista n
   while (c.length < porVista()) c.push(el('div'));
   return c;
 }
+// As fitas que saem por baixo do caderno: uma para cada assunto já usado.
+function abasFitas() {
+  const usadas = eu.visita ? [] : nomesFitas().filter(([c]) => vivas().some((x) => temFita(x, c)));
+  const abas = usadas.map(([c, n]) => {
+    const b = botao(n, () => {
+      if (virando) return;
+      if (filtro) { filtro = filtro === c ? '' : c; pagina = filtro ? 0 : paginaAntes; } else { paginaAntes = pagina; filtro = c; pagina = 0; }
+      desenhar();
+    }, `aba ${c}`);
+    b.setAttribute('aria-pressed', filtro === c); b.title = filtro === c ? 'mostrar tudo de novo' : `só ${n}`; return b;
+  });
+  const lados = [el('div'), el('div')]; lados[0].append(...abas.slice(0, 3)); lados[1].append(...abas.slice(3));
+  $('fitas').replaceChildren(...lados); $('fitas').classList.toggle('filtrando', !!filtro);
+}
 let recem = null; // entrada recém-guardada: entra colando, mesmo se a página for redesenhada
 function desenhar() {
   escolher(null);
   if (curva) { curva.cam.remove(); curva = null; virando = false; }
-  pagina = Math.min(Math.max(pagina, 0), vistas() - 1);
+  if (filtro && !(nomesFitas().some(([c]) => c === filtro) && folhas().length)) { filtro = ''; pagina = paginaAntes; }
+  pagina = Math.min(Math.max(pagina, 0), vistas() - 1); abasFitas();
   const c = celulas(pagina);
   $('pEsq').replaceChildren(...(estreito() ? [] : c.slice(0, 2)));
   $('pDir').replaceChildren(...(estreito() ? c : c.slice(2)));
@@ -341,13 +369,14 @@ function abrirLivro(sim) {
   aberto = sim; if (!sim && !$('bandeja').hidden) abrirBandeja(false);
   $('cena').classList.toggle('aberto', sim);
   $('capa').tabIndex = sim ? -1 : 0;
-  $('miolo').inert = !sim;
+  $('miolo').inert = $('fitas').inert = !sim;
   $('dica').hidden = sim || document.body.classList.contains('com-cartao');
   $('dica').textContent = 'toque no caderno para abrir';
   ajustarCena();
 }
 function mostrarEntrada(id, nova) {
-  pagina = Math.floor(vivas().findIndex((x) => x.id === id) / porVista());
+  if (filtro && !folhas().some((x) => x.id === id)) filtro = '';
+  pagina = Math.floor(folhas().findIndex((x) => x.id === id) / porVista());
   if (nova) { recem = id; setTimeout(() => { recem = null; }, 1500); }
   abrirLivro(true); desenhar();
 }
@@ -363,9 +392,9 @@ function item(x, botoes) {
 }
 function botao(rotulo, acao, classe) { const b = el('button', classe, rotulo); b.type = 'button'; b.onclick = acao; return b; }
 function listar() {
-  const q = simples($('busca').value.trim()), de = $('de').value, ate = $('ate').value, tipo = $('tipo').value;
+  const q = simples($('busca').value.trim()), de = $('de').value, ate = $('ate').value, tipo = $('tipo').value, fita = $('fitaBusca').value;
   const r = vivas().filter((x) => (!q || simples(x.texto).includes(q)) && (!de || x.data.slice(0, 10) >= de)
-    && (!ate || x.data.slice(0, 10) <= ate) && (!tipo || (tipo === 'imagem') === x.temImagem)).reverse();
+    && (!ate || x.data.slice(0, 10) <= ate) && (!tipo || (tipo === 'imagem') === x.temImagem) && (!fita || temFita(x, fita))).reverse();
   $('total').textContent = r.length === 1 ? '1 lembrança' : `${r.length} lembranças`;
   $('itens').replaceChildren(...r.map((x) => item(x, [botao('ver', () => { $('lista').close(); $('painel').close(); mostrarEntrada(x.id); abrir(x); })])));
 }
@@ -394,6 +423,10 @@ function abrir(x) {
   const f = $('fEditor'); f.reset();
   f.elements.data.value = x ? x.data : agora(); f.elements.texto.value = x ? x.texto : '';
   f.elements.publica.checked = !!(x && x.publica);
+  $('edFitas').replaceChildren(...nomesFitas().map(([c, n]) => {
+    const l = el('label', `marca ${c}`), i = el('input'); i.type = 'checkbox'; i.name = 'fita'; i.value = c; i.checked = x ? temFita(x, c) : filtro === c;
+    i.disabled = !!x && !eu.pode.editar; l.append(i, el('span', '', n)); return l;
+  }));
   girar(x && x.temImagem ? jeito(x) : sorteio());
   previa(x && x.temImagem ? urlImg(x) : '');
   const pode = x ? eu.pode.editar : true;
@@ -476,7 +509,9 @@ $('cancelar').onclick = () => $('editor').close();
 $('fEditor').elements.texto.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !$('salvar').disabled) { e.preventDefault(); $('fEditor').requestSubmit(); } };
 $('fEditor').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova, publica: f.publica.checked, angulo: +f.angulo.value };
+  const f = e.target.elements, c = { data: f.data.value, texto: f.texto.value, imagem: imagemNova, publica: f.publica.checked, angulo: +f.angulo.value,
+    // uma fita que ficou sem nome não aparece no editor, mas continua na lembrança
+    fitas: [...[...$('edFitas').querySelectorAll('input:checked')].map((i) => i.value), ...(editando?.fitas || []).filter((v) => !nomesFitas().some(([k]) => k === v))] };
   $('salvar').disabled = true;
   try {
     const r = editando ? await api('atualizar', { ...c, id: editando.id, tirarImagem: tirar }) : await api('criar', c);
@@ -498,26 +533,27 @@ function baixar(nome, conteudo, tipo) {
 const lerUrl = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 $('expJson').onclick = tentar(async () => {
   avisar('Preparando…');
-  const out = { app: 'diario-vitorias', versao: 1, entradas: [] };
+  const out = { app: 'diario-vitorias', versao: 1, fitas: eu.ajustes.fitas, entradas: [] };
   for (const x of vivas()) {
     let imagem = null;
     if (x.temImagem) { const r = await fetch(urlImg(x)); if (!r.ok) throw new Error('Não consegui ler uma imagem. Nada foi exportado.'); imagem = await lerUrl(await r.blob()); }
-    out.entradas.push({ data: x.data, texto: x.texto, imagem, angulo: x.temImagem ? jeito(x) : null, arranjo: x.arranjo });
+    out.entradas.push({ data: x.data, texto: x.texto, imagem, angulo: x.temImagem ? jeito(x) : null, arranjo: x.arranjo, fitas: x.fitas });
   }
   baixar(`diario-${agora().slice(0, 10)}.json`, JSON.stringify(out), 'application/json');
 });
 $('expCsv').onclick = () => {
   // Apóstrofo na frente evita que a planilha execute o texto como fórmula.
   const c = (s) => `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
-  baixar(`diario-${agora().slice(0, 10)}.csv`, '\ufeffdata;texto;tem_imagem\r\n' + vivas().map((x) => `${c(x.data)};${c(x.texto)};${x.temImagem ? 'sim' : 'não'}`).join('\r\n'), 'text/csv;charset=utf-8');
+  baixar(`diario-${agora().slice(0, 10)}.csv`, '\ufeffdata;texto;tem_imagem;fitinhas\r\n' + vivas().map((x) => `${c(x.data)};${c(x.texto)};${x.temImagem ? 'sim' : 'não'};${c(nomesFitas().filter(([k]) => temFita(x, k)).map(([, n]) => n).join(', '))}`).join('\r\n'), 'text/csv;charset=utf-8');
 };
 $('impBtn').onclick = () => { $('impArq').value = ''; $('impArq').click(); };
 $('impArq').onchange = tentar(async (e) => {
   const j = JSON.parse(await e.target.files[0].text());
   if (j.app !== 'diario-vitorias' || !Array.isArray(j.entradas)) throw new Error('Este arquivo não é uma exportação do diário.');
+  if (j.fitas && eu.fitasDeFabrica && eu.pode.editar) { await api('fitas', { nomes: j.fitas }); aplicar(await api('sessao')); }
   let novas = 0, falhas = 0;
   for (const x of j.entradas) {
-    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '', angulo: x.angulo ?? null, arranjo: x.arranjo ?? null }); if (!r.repetida) novas++; } catch { falhas++; }
+    try { const r = await api('importar', { data: x.data, texto: x.texto || '', imagem: x.imagem || '', angulo: x.angulo ?? null, arranjo: x.arranjo ?? null, fitas: x.fitas ?? [] }); if (!r.repetida) novas++; } catch { falhas++; }
   }
   await carregar(); avisar(`${novas} entradas importadas` + (falhas ? `, ${falhas} falharam.` : '.'));
 });
@@ -531,10 +567,22 @@ $('esvaziar').onclick = tentar(async () => {
 $('fAjustes').onsubmit = (e) => e.preventDefault();
 $('fAjustes').onchange = tentar(async () => { await api('ajustes', Object.fromEntries(new FormData($('fAjustes')))); aplicar(await api('sessao')); });
 $('aa').onclick = () => $('painel').showModal();
-$('procurar').onclick = () => { $('lista').showModal(); listar(); };
+$('verFitas').onclick = () => {
+  $('nomes').replaceChildren(...Object.entries(eu.ajustes.fitas).map(([c, n]) => {
+    const l = el('label', 'nomeFita'), i = el('input'); i.name = c; i.value = n; i.maxLength = 16; i.placeholder = 'sem uso'; i.setAttribute('aria-label', `Nome da fita ${c}`);
+    l.append(el('i', `fita ${c}`), i); return l;
+  }));
+  $('fitinhas').showModal();
+};
+$('fFitas').onsubmit = tentar(async (e) => {
+  e.preventDefault(); await api('fitas', { nomes: Object.fromEntries(new FormData($('fFitas'))) });
+  aplicar(await api('sessao')); desenhar(); $('fitinhas').close(); avisar('guardado.');
+});
+const opcoesFitas = (s, todas) => { const v = s.value; s.replaceChildren(new Option(todas, ''), ...nomesFitas().map(([c, n]) => new Option(n, c))); s.value = nomesFitas().some(([c]) => c === v) ? v : ''; };
+$('procurar').onclick = () => { opcoesFitas($('fitaBusca'), 'toda fitinha'); $('lista').showModal(); listar(); };
 $('verLixo').onclick = () => $('lixeira').showModal();
 for (const b of document.querySelectorAll('[data-fecha]')) b.onclick = () => b.closest('dialog').close();
-for (const id of ['busca', 'de', 'ate', 'tipo']) $(id).oninput = listar;
+for (const id of ['busca', 'de', 'ate', 'tipo', 'fitaBusca']) $(id).oninput = listar;
 $('capa').onclick = () => { if (!eu) return $('fLogin')?.elements.usuario.focus(); cartao(null); abrirLivro(true); };
 addEventListener('keydown', (e) => { if (!aberto || document.querySelector('dialog[open]')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && escolhido) { e.preventDefault(); tirarDesenho(); }

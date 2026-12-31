@@ -22,6 +22,7 @@ diario-privado/         fora da área pública, nunca vai para o Git
 | `entrar.php` | abre `index.php` no modo `entrar`; o `.htaccess` atende por `/diario/entrar` |
 | `api.php` | todas as ações, regras de acesso e o banco |
 | `app.js` | caderno, dobra da página, editor, busca, cópias |
+| `retro.js` | retrospectiva: escolhe o período, monta as folhas A4 e chama a impressão |
 | `album.js` | lista de figuras, cartões (com a área do texto) e desenhos |
 | `estilo.css` | aparência |
 | `arte/album/`, `arte/desenhos/` | imagens do álbum e desenhos para colar |
@@ -55,14 +56,14 @@ Sem `dono`, vale o **primeiro usuário que entrou**. Cada usuário do Aut2x com 
 | `registros.criar` | novas páginas |
 | `registros.editar` | mudar páginas e ajustes, mostrar para visitas |
 | `registros.excluir` | lixeira, apagar de vez, tirar exemplos |
-| `dados.exportar` | botões de cópia e planilha (só esconde os botões; quem pode ver já recebe os dados) |
+| `dados.exportar` | botões de cópia, planilha e retrospectiva (só esconde os botões; quem pode ver já recebe os dados) |
 | `dados.importar` | trazer uma cópia |
 
 Se a aplicação não usa autorização no Aut2x, tudo é permitido a quem entrar.
 
 ## Publicar uma mudança
 
-1. Se mudou `app.js` ou `estilo.css`, aumente o `?v=` deles (vale também para `album.js`) em `index.php`. Sem isso, o navegador pode usar a versão antiga.
+1. Se mudou `app.js` ou `estilo.css`, aumente o `?v=` deles (vale também para `album.js` e `retro.js`) em `index.php`. Sem isso, o navegador pode usar a versão antiga.
 2. Anote no `CHANGELOG.md`.
 3. Envie para a branch `main`.
 4. Na Hostinger, em **Avançado → Git**, faça o deploy do repositório `diario`.
@@ -80,15 +81,16 @@ Tudo em `api.php?acao=...`, com resposta em JSON. As ações por POST exigem o c
 | `sessao` | qualquer pessoa: CSRF e, se houver login, ajustes e permissões | GET |
 | `entrar` | qualquer pessoa: `usuario`, `senha` | POST |
 | `listar`, `imagem&id=` | logado | GET |
-| `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica`, `angulo` | POST |
+| `criar`, `atualizar` | logado: `data`, `texto`, `imagem`, `publica`, `angulo`, `fitas` | POST |
+| `fitas` | logado: `nomes`, um por cor | POST |
 | `arranjar` | logado: `id`, `arranjo` | POST |
 | `excluir`, `restaurar`, `apagar`, `esvaziar`, `limpar_exemplos` | logado | POST |
 | `importar`, `ajustes`, `sair` | logado | POST |
 
 ## Banco
 
-- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `arranjo` (JSON), `atualizado_em`
-- **usuarios**: `usuario`, `titulo`, `capa`, `letra`
+- **entradas**: `id`, `usuario`, `data`, `texto`, `imagem` (nome do arquivo), `exemplo`, `excluido_em` (preenchido = lixeira), `publica`, `angulo` (de -25 a 25; vazio = o caderno escolhe pelo `id`), `arranjo` (JSON), `fitas` (cores separadas por vírgula), `atualizado_em`
+- **usuarios**: `usuario`, `titulo`, `capa`, `letra`, `fitas` (JSON cor → nome; nulo = nomes de fábrica)
 
 Tabelas e colunas novas são criadas no próprio `api.php`, na primeira visita depois do deploy. Para acrescentar uma coluna, siga o exemplo de `publica`: confira em `PRAGMA table_info` e só então use `ALTER TABLE`.
 
@@ -124,6 +126,14 @@ Linhas, manchas, sombra da lombada e borda irregular estão nas imagens `arte/pa
 ```
 
 `f` = foto, `t` = texto, `d` = desenhos (`n` nome do arquivo, `a` ângulo, `e` tamanho). O servidor passa tudo por `arranjo_valido()`.
+
+## Fitinhas
+
+As cores são fixas (`FITAS`, em `api.php`; `--f`, em `estilo.css`) e o usuário só muda os nomes. A lembrança guarda a cor, nunca o nome. `visita` não envia fitas nem nomes, porque o nome pode ser íntimo. No `app.js`, `folhas()` é o que o caderno mostra (com o filtro) e `vivas()` é tudo fora da lixeira.
+
+## Retrospectiva
+
+Tudo acontece no navegador. `retro.js` usa o mesmo `recorte()` do caderno, no modo `fixo`, dentro de folhas A4 ampliadas por `--k`. O PDF sai por `window.print()`, com as regras de `@media print`: não há biblioteca de PDF. Se mudar o desenho da página, confira também o PDF.
 
 ## Testar no computador
 
