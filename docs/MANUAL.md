@@ -1,13 +1,13 @@
 # Manual do usuário
 
-Vale para a versão 1.4.1. O que mudou em cada versão está no [histórico](../CHANGELOG.md).
+Vale para a versão 1.5.0. O que mudou em cada versão está no [histórico](../CHANGELOG.md).
 
 **Neste manual**
 
 - Começar: [Dois endereços](#dois-endereços) · [Abrir e folhear](#abrir-e-folhear) · [Escrever uma lembrança](#escrever-uma-lembrança)
 - Enfeitar: [Colar a foto torta](#colar-a-foto-torta) · [Usar o álbum](#usar-o-álbum) · [Colar desenhos](#colar-desenhos) · [Arrumar a página](#arrumar-a-página-com-o-mouse)
 - Organizar: [Marcar com fitinhas](#marcar-com-fitinhas) · [Procurar](#procurar) · [Mudar ou arrancar](#mudar-ou-arrancar)
-- Compartilhar: [Fazer uma retrospectiva](#fazer-uma-retrospectiva) · [Mostrar para visitas](#mostrar-para-visitas)
+- Compartilhar: [Salvar uma lembrança em PDF](#salvar-uma-lembrança-em-pdf) · [Fazer uma retrospectiva](#fazer-uma-retrospectiva) · [Mostrar para visitas](#mostrar-para-visitas)
 - Cuidar: [O botão Aa](#o-botão-aa) · [Guardar uma cópia](#guardar-uma-cópia) · [Se algo der errado](#se-algo-der-errado)
 
 ## Dois endereços
@@ -152,6 +152,17 @@ Clique na lembrança. Ali você muda texto, data, foto e fitinhas. **Arrancar a 
 
 Em **Aa → lixeira**, **colar de volta** recupera a página com as fitinhas e os desenhos, e **jogar fora** apaga de vez.
 
+## Salvar uma lembrança em PDF
+
+1. Clique na lembrança.
+2. Clique em **salvar em PDF**. A folha aparece na tela, sem capa nem resumo.
+3. Clique em **salvar em PDF**, no alto, e siga [Salvar ou imprimir](#salvar-ou-imprimir).
+
+A folha sai em A4, com a foto, os desenhos e as fitinhas onde você os deixou. Um texto comprido entra inteiro: a letra diminui, e a foto e o texto voltam para o centro.
+
+- Se você mudou algo, clique em **guardar** antes. O PDF usa o que está guardado, e o diário avisa se houver mudança pendente.
+- Para várias lembranças de uma vez, use a retrospectiva.
+
 ## Fazer uma retrospectiva
 
 A retrospectiva junta as lembranças de um período em folhas A4 com cara de caderno, para salvar em PDF, imprimir ou dar de presente. Só você, logado, vê essa opção.
@@ -185,6 +196,8 @@ A retrospectiva junta as lembranças de um período em folhas A4 com cara de cad
 
 ### Salvar ou imprimir
 
+Vale para a retrospectiva e para uma lembrança só.
+
 O botão abre a janela de impressão do navegador. Os nomes abaixo estão em inglês, com o português entre parênteses.
 
 | Onde | O que fazer |
@@ -196,7 +209,7 @@ O botão abre a janela de impressão do navegador. Os nomes abaixo estão em ing
 
 Confira na mesma janela: papel **A4**, margens **None** (Nenhuma) e escala **100%**. A maioria das impressoras deixa uma borda branca no papel; no PDF ela não aparece.
 
-O arquivo sai com o título e as datas no nome, quando o navegador permite. O PDF foi testado no Chrome; no Safari, nada muda no uso, mas confira o tamanho do papel e as margens.
+O arquivo sai com o título e a data, ou as datas, no nome, quando o navegador permite. O PDF foi testado no Chrome; no Safari, nada muda no uso, mas confira o tamanho do papel e as margens.
 
 ## Mostrar para visitas
 
@@ -265,6 +278,7 @@ Um botão apagado quer dizer que o seu usuário não tem aquela permissão no Au
 | Falta o arquivo diario-privado/config.php | veja a instalação no [guia técnico](TECNICO.md) |
 | O caderno mostra poucas páginas | há um assunto aberto: clique na fita destacada, embaixo do caderno |
 | Uma fita sumiu | ela ficou sem nome, ou nenhuma lembrança a usa; veja **Aa → fitinhas** |
+| "guarde as mudanças antes de salvar em PDF" | clique em **guardar**, abra a lembrança de novo e salve em PDF |
 | "Montar" não funciona | não há lembrança no período, ou a data final vem antes da inicial |
 | O PDF saiu com borda branca ou cortado | na impressão, use papel A4, margens **None** e escala 100% |
 | O PDF saiu sem as cores do papel | na impressão, ligue **Background graphics** (Gráficos de segundo plano) |
